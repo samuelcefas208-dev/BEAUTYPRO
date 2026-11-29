@@ -1814,8 +1814,8 @@ async function registarVenda(dados) {
  * Cancela uma venda e estorna a comissão (offline-first).
  * Marca movimento status=cancelado e zera comissao_gerada (guarda valor em comissao_estornada).
  */
-async function cancelarVenda(movimentoId, motivo) {
-  if (typeof bpExigirRole === 'function' && !bpExigirRole(['admin', 'gerente'], 'Não tem permissão para cancelar vendas.')) return false;
+async function cancelarVenda(movimentoId, motivo, meta) {
+  /* Etapa 2: escrita canónica. Política/UX em BPCancelService; não apagar venda. */
   try {
     if (!movimentoId || typeof state === 'undefined') return false;
     const mov = (state.movimentos || []).find(function (m) { return m.id === movimentoId; });
@@ -1823,19 +1823,23 @@ async function cancelarVenda(movimentoId, motivo) {
       if (typeof toast === 'function') toast('Venda não encontrada', 'error');
       return false;
     }
-    if (mov.status === 'cancelado') {
+    if (mov.status === 'cancelado' || mov.status === 'cancelada') {
       if (typeof toast === 'function') toast('Venda já estava cancelada', 'warning');
       return false;
     }
     const estorno = Number(mov.comissao_gerada) || 0;
     const abatidoCredito = Number(mov.comissao_abatida_credito) || 0;
+    const nowIso = new Date().toISOString();
     const updated = Object.assign({}, mov, {
       status: 'cancelado',
       comissao_estornada: estorno,
       comissao_gerada: 0,
-      cancelado_em: (typeof hoje === 'function' ? hoje() : new Date().toISOString().slice(0, 10)),
+      cancelado_em: (typeof hoje === 'function' ? hoje() : nowIso.slice(0, 10)),
       cancelado_motivo: motivo || '',
-      updated_at: new Date().toISOString()
+      cancelado_policy: (meta && meta.policyCode) || null,
+      cancelado_idade_min: (meta && meta.ageMinutes != null) ? meta.ageMinutes : null,
+      cancelado_por: (meta && meta.actorUserId) || null,
+      updated_at: nowIso
     });
     if (window.BeautyStore && window.BeautyStore.updateInList) {
       window.BeautyStore.updateInList('movimentos', movimentoId, updated);
@@ -1844,7 +1848,33 @@ async function cancelarVenda(movimentoId, motivo) {
       if (mi !== -1) state.movimentos[mi] = updated;
     }
     try { await dbPut('movimentos', updated); } catch (e) {}
-    // Devolve ao crédito o que esta venda tinha abatido (por lote se existir)
+
+    /* Movimento de reversão (rasto financeiro) — totais de venda usam status cancelado */
+    try {
+      var P = typeof BPCancelPolicy !== 'undefined' ? BPCancelPolicy : null;
+      var revId = (typeof gerarId === 'function' ? gerarId() : ('est_' + Date.now()));
+      var rev = P && typeof P.buildReversalMovement === 'function'
+        ? P.buildReversalMovement(mov, {
+            id: revId,
+            motivo: motivo || '',
+            actorUserId: (meta && meta.actorUserId) || null,
+            at: nowIso,
+            data: typeof hoje === 'function' ? hoje() : nowIso.slice(0, 10)
+          })
+        : null;
+      if (rev) {
+        if (window.BeautyStore && window.BeautyStore.addToList) {
+          window.BeautyStore.addToList('movimentos', rev);
+        } else if (Array.isArray(state.movimentos)) {
+          state.movimentos.push(rev);
+        }
+        try { await dbPut('movimentos', rev); } catch (e2) {}
+        try {
+          if (typeof addToSyncQueue === 'function') addToSyncQueue('movimentos', 'upsert', rev);
+        } catch (_) {}
+      }
+    } catch (eRev) {}
+
     try {
       if (mov.profissional_id && typeof bpProfRestaurarCreditoDeAbatimento === 'function') {
         if (Array.isArray(mov.credito_abatimentos) && mov.credito_abatimentos.length) {
@@ -1854,14 +1884,12 @@ async function cancelarVenda(movimentoId, motivo) {
         }
       }
     } catch (eRest) {}
-    // FASE 1: garantir fila mesmo se monkey-patch falhar
     try {
       if (typeof addToSyncQueue === 'function') addToSyncQueue('movimentos', 'upsert', updated);
     } catch (_) {}
     try {
       if (navigator.onLine && typeof flushSyncQueue === 'function') await flushSyncQueue();
     } catch (_) {}
-    if (typeof toast === 'function') toast('Venda cancelada' + (estorno ? ' · comissão estornada' : ''), 'warning');
     if (typeof updateUI === 'function') updateUI();
     if (typeof atualizarIndicadorSync === 'function') atualizarIndicadorSync();
     return true;
@@ -1870,6 +1898,9 @@ async function cancelarVenda(movimentoId, motivo) {
     if (typeof toast === 'function') toast('Erro ao cancelar venda', 'error');
     return false;
   }
+}
+if (typeof window !== 'undefined') {
+  window.__bpCancelVendaCore = cancelarVenda;
 }
 if (typeof window !== 'undefined') window.cancelarVenda = cancelarVenda;
 

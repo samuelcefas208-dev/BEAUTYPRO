@@ -229,7 +229,7 @@
       var msg = (data && data.error) || 'Pedido não concluído.';
       if (resp.status === 404) {
         msg =
-          'Função no servidor não encontrada (404). Publique invite-membro / set-membro-bloqueio no Supabase ou confirme o URL.';
+          'Função no servidor não encontrada (404). Publique super-worker (convite) / set-membro-bloqueio no Supabase ou confirme o URL.';
       }
       var ex = new Error(msg);
       ex.code = resp.status === 404 ? 'NOT_FOUND' : 'EDGE';
@@ -680,6 +680,7 @@
       '<li><button type="button" class="bp-acessos-row" data-go="conta"><span class="bp-acessos-row-label">A sua conta</span><span class="bp-acessos-row-hint">Nome e email</span></button></li>' +
       '<li><button type="button" class="bp-acessos-row" data-go="membros"><span class="bp-acessos-row-label">Membros</span><span class="bp-acessos-row-hint">Equipa e estados de acesso</span></button></li>' +
       '<li><button type="button" class="bp-acessos-row" data-go="niveis"><span class="bp-acessos-row-label">Níveis de acesso</span><span class="bp-acessos-row-hint">Gerente e operador</span></button></li>' +
+      '<li><button type="button" class="bp-acessos-row" data-go="cancelamentos"><span class="bp-acessos-row-label">Cancelamentos</span><span class="bp-acessos-row-hint">Vendas, chaves e suspensão</span></button></li>' +
       '</ul>';
     body.querySelectorAll('[data-go]').forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -688,8 +689,216 @@
         else if (go === 'conta') openConta(false);
         else if (go === 'membros') openMembros(false);
         else if (go === 'niveis') openNiveis(false);
+        else if (go === 'cancelamentos') openCancelamentos(false);
       });
     });
+  }
+
+  /**
+   * Resolve salao_id a partir das fontes reais da app (não só state.salao_id).
+   * Auth grava em state.config.salaoId + bp_salao_id_cache.
+   */
+  function resolveSalaoId() {
+    var sid = null;
+    try {
+      if (typeof getSalaoId === 'function') {
+        sid = getSalaoId();
+        if (sid) return String(sid);
+      }
+    } catch (_) {}
+    try {
+      var st = typeof state !== 'undefined' ? state : window.state;
+      if (st) {
+        if (st.salao_id) return String(st.salao_id);
+        if (st.config && st.config.salaoId) return String(st.config.salaoId);
+        if (st.config && st.config.salao_id) return String(st.config.salao_id);
+      }
+    } catch (_) {}
+    try {
+      var cached = localStorage.getItem('bp_salao_id_cache');
+      if (cached && String(cached).trim()) return String(cached).trim();
+    } catch (_) {}
+    return null;
+  }
+
+  /**
+   * Governação de cancelamento — estado real do salão e da equipa.
+   * Não executa cancelamento de venda (isso é o serviço da Caixa).
+   */
+  async function openCancelamentos(fromStack) {
+    if (!fromStack) pushView('cancelamentos');
+    setHead('Cancelamentos', 'Acessos');
+    var body = mountEl();
+    if (!body) return;
+
+    body.innerHTML = '<p class="bp-acessos-status">A carregar…</p>';
+
+    var histHtml = '';
+    try {
+      if (typeof BPCancelAudit !== 'undefined' && BPCancelAudit.list) {
+        var events = BPCancelAudit.list(30);
+        if (events.length) {
+          histHtml =
+            '<p class="bp-acessos-meta"><strong>Histórico neste dispositivo</strong></p><ul class="bp-acessos-audit">';
+          events.forEach(function (ev) {
+            var when = (ev.ts || '').replace('T', ' ').slice(0, 19);
+            var label = ev.type || 'evento';
+            var detail =
+              ev.motivo ||
+              ev.message ||
+              ev.email ||
+              (ev.movimento_id ? 'venda ' + ev.movimento_id : '') ||
+              '';
+            histHtml +=
+              '<li><span class="bp-acessos-audit-when">' +
+              esc(when) +
+              '</span> <strong>' +
+              esc(label) +
+              '</strong> ' +
+              esc(String(detail).slice(0, 120)) +
+              '</li>';
+          });
+          histHtml += '</ul>';
+        }
+      }
+    } catch (_) {}
+
+    var suspenso = false;
+    var membros = [];
+    var sessionOk = true;
+    var schemaCaps = true;
+    var schemaSuspendCol = true;
+    var loadErr = '';
+    var sid = resolveSalaoId();
+
+    if (!sid || typeof supabaseClient === 'undefined' || !supabaseClient) {
+      sessionOk = false;
+      loadErr =
+        'Não foi possível identificar a organização desta sessão. Feche e volte a iniciar sessão.';
+    } else {
+      try {
+        var cfg = await supabaseClient
+          .from('salao_config')
+          .select('cancelamentos_suspensos')
+          .eq('salao_id', sid)
+          .maybeSingle();
+        if (cfg.error) {
+          var em = String(cfg.error.message || cfg.error.code || '');
+          if (/cancelamentos_suspensos|column/i.test(em)) {
+            schemaSuspendCol = false;
+          } else {
+            loadErr = em || 'Não foi possível ler a configuração do salão.';
+          }
+        } else if (cfg.data) {
+          suspenso = !!cfg.data.cancelamentos_suspensos;
+        }
+      } catch (e1) {
+        loadErr = (e1 && e1.message) || 'Falha ao ler configuração.';
+      }
+
+      try {
+        var mem = await supabaseClient
+          .from('profiles')
+          .select(
+            'user_id, nome, role, is_owner, bloqueado, ativo, cancel_solicitar, cancel_aprovar, cancel_executar'
+          )
+          .eq('salao_id', sid)
+          .order('nome');
+        if (mem.error) {
+          var em2 = String(mem.error.message || mem.error.code || '');
+          if (/cancel_solicitar|cancel_aprovar|cancel_executar|column/i.test(em2)) {
+            schemaCaps = false;
+            var mem2 = await supabaseClient
+              .from('profiles')
+              .select('user_id, nome, role, is_owner, bloqueado, ativo')
+              .eq('salao_id', sid)
+              .order('nome');
+            if (!mem2.error) membros = mem2.data || [];
+            else loadErr = loadErr || em2;
+          } else {
+            loadErr = loadErr || em2;
+          }
+        } else {
+          membros = mem.data || [];
+        }
+      } catch (e2) {
+        if (!loadErr) loadErr = (e2 && e2.message) || 'Falha ao listar a equipa.';
+      }
+    }
+
+    var estadoLine = '';
+    if (!sessionOk) {
+      estadoLine = 'Sessão sem organização associada.';
+    } else if (suspenso) {
+      estadoLine = 'Cancelamentos de venda estão suspensos neste salão.';
+    } else {
+      estadoLine = 'Cancelamentos de venda estão activos, sujeitos às permissões de cada membro.';
+    }
+
+    var lista = '';
+    var activos = (membros || []).filter(function (m) {
+      return !(m.bloqueado || m.ativo === false);
+    });
+    if (!sessionOk) {
+      lista = '<p class="bp-acessos-meta">Equipa indisponível até a sessão estar completa.</p>';
+    } else if (activos.length) {
+      lista = '<ul class="bp-acessos-menu bp-acessos-cancel-list">';
+      activos.forEach(function (m) {
+        var caps = [];
+        if (m.is_owner) caps.push('Proprietário');
+        if (schemaCaps) {
+          if (m.cancel_solicitar) caps.push('Solicitar');
+          if (m.cancel_aprovar) caps.push('Aprovar');
+          if (m.cancel_executar) caps.push('Executar');
+        }
+        if (!caps.length) caps.push(schemaCaps ? 'Sem poderes de cancelamento' : 'Papel: ' + roleLabel(m.role));
+        lista +=
+          '<li class="bp-acessos-row bp-acessos-row-static">' +
+          '<span class="bp-acessos-row-label">' +
+          esc(m.nome || '—') +
+          '</span>' +
+          '<span class="bp-acessos-row-hint">' +
+          esc(roleLabel(m.role)) +
+          ' · ' +
+          esc(caps.join(' · ')) +
+          '</span></li>';
+      });
+      lista += '</ul>';
+    } else {
+      lista =
+        '<p class="bp-acessos-meta">Ainda não há membros activos listados para este salão.</p>';
+    }
+
+    var noteBits = [];
+    if (!schemaCaps) {
+      noteBits.push(
+        'As colunas de capacidade de cancelamento em profiles ainda não estão disponíveis; a lista mostra apenas o papel.'
+      );
+    }
+    if (!schemaSuspendCol) {
+      noteBits.push(
+        'O indicador de suspensão global ainda não está na configuração do salão.'
+      );
+    }
+    var noteHtml = noteBits.length
+      ? '<p class="bp-acessos-meta">' + esc(noteBits.join(' ')) + '</p>'
+      : '';
+
+    body.innerHTML =
+      '<div class="bp-acessos-panel">' +
+      '<p class="bp-acessos-status" role="status">' +
+      esc(estadoLine) +
+      '</p>' +
+      (loadErr && !sessionOk
+        ? '<p class="bp-acessos-meta" role="alert">' + esc(loadErr) + '</p>'
+        : loadErr && sessionOk
+          ? '<p class="bp-acessos-meta" role="alert">' + esc(loadErr) + '</p>'
+          : '') +
+      '<p class="bp-acessos-meta"><strong>Equipa e capacidades</strong></p>' +
+      lista +
+      noteHtml +
+      histHtml +
+      '</div>';
   }
 
   function openHub() {
@@ -828,71 +1037,591 @@
     }
   }
 
+  /**
+   * Novo membro — jornada por etapas (Etapa 3).
+   * Passos: 1 Identidade → 2 Nível → 3 Áreas → 4 Cancelamento → 5 Credencial → 6 Confirmar
+   * Erros por campo (vazio / formato / conflito); nenhuma acção silenciosa.
+   */
   function openConvidar(fromStack) {
     if (!fromStack) pushView('convidar');
     INVITE_ACCESS = null;
     setHead('Novo membro', 'Membros');
-    var body = mountEl();
-    body.innerHTML =
-      '<div class="bp-acessos-panel">' +
-      '<div class="input-group"><label class="input-label">Nome</label>' +
-      '<input type="text" class="input-field" id="bp-inv-nome" autocomplete="name" /></div>' +
-      '<div class="input-group"><label class="input-label">Email</label>' +
-      '<input type="email" class="input-field" id="bp-inv-email" autocomplete="off" /></div>' +
-      '<div class="input-group"><label class="input-label">Nível</label>' +
-      '<select class="input-field" id="bp-inv-role">' +
-      '<option value="" selected disabled>Seleccionar nível</option>' +
-      '<option value="operador">Operador</option>' +
-      '<option value="gerente">Gerente</option></select></div>' +
-      '<div class="input-group"><label class="input-label">Palavra-passe inicial <span class="login-optional">(opcional)</span></label>' +
-      '<input type="password" class="input-field" id="bp-inv-pass" autocomplete="new-password" placeholder="Mínimo 8 caracteres" /></div>' +
-      '<p class="bp-acessos-meta">Sem palavra-passe, o membro define-a pelo email de recuperação.</p>' +
-      '<button type="button" class="btn btn-primary btn-block" id="bp-inv-go">Criar acesso</button></div>';
 
-    var roleSel = document.getElementById('bp-inv-role');
-    roleSel.addEventListener('change', function () {
-      var role = roleSel.value;
-      if (role === 'gerente' || role === 'operador') {
-        onRoleChosen(role);
-      }
-    });
-
-    document.getElementById('bp-inv-go').onclick = async function () {
-      var nome = (document.getElementById('bp-inv-nome').value || '').trim();
-      var email = (document.getElementById('bp-inv-email').value || '').trim();
-      var role = document.getElementById('bp-inv-role').value;
-      var pass = (document.getElementById('bp-inv-pass').value || '').trim();
-      if (!role) {
-        toast('Seleccione o nível (operador ou gerente).', 'warning');
-        return;
-      }
-      if (!INVITE_ACCESS || INVITE_ACCESS.role !== role) {
-        toast('Defina os acessos do nível antes de criar o membro.', 'warning');
-        await onRoleChosen(role);
-        if (!INVITE_ACCESS) return;
-      }
-      if (!(await bpReauthPassword())) return;
-      try {
-        var url =
-          (typeof INVITE_MEMBRO_EDGE_URL !== 'undefined' && INVITE_MEMBRO_EDGE_URL) ||
-          SUPABASE_URL + '/functions/v1/invite-membro';
-        var res = await edgePost(url, {
-          nome: nome,
-          email: email,
-          role: role,
-          password: pass || undefined,
-          access_tabs: INVITE_ACCESS.tabs
-        });
-        var msg = (res && res.note) || 'Membro criado com o nível e as áreas que definiu.';
-        if (typeof bpAcessosEntendi === 'function' || typeof entendi === 'function') {
-          (typeof entendi === 'function' ? entendi : bpAcessosEntendi)(msg, 'Membro adicionado');
-        } else if (typeof toast === 'function') toast(msg, 'success');
-        INVITE_ACCESS = null;
-        openMembros(false);
-      } catch (e) {
-        explainEdgeError(e);
-      }
+    var wiz = {
+      step: 1,
+      max: 6,
+      nome: '',
+      email: '',
+      role: '',
+      tabs: null,
+      cancel_solicitar: false,
+      cancel_executar: false,
+      cancel_aprovar: false,
+      pass: '',
     };
+
+    function fieldErr(id, msg) {
+      var err = document.getElementById('err-' + id);
+      var input = document.getElementById(id);
+      var grp = input && input.closest ? input.closest('.input-group') : null;
+      if (err) {
+        err.textContent = msg || '';
+        err.hidden = !msg;
+      }
+      if (grp) {
+        if (msg) grp.classList.add('is-invalid');
+        else grp.classList.remove('is-invalid');
+      }
+      if (msg && input) {
+        try {
+          input.focus();
+        } catch (_) {}
+      }
+    }
+
+    function clearFieldErrs() {
+      ['bp-inv-nome', 'bp-inv-email', 'bp-inv-role', 'bp-inv-pass'].forEach(function (id) {
+        fieldErr(id, '');
+      });
+      var banner = document.getElementById('bp-inv-banner');
+      if (banner) {
+        banner.textContent = '';
+        banner.hidden = true;
+      }
+    }
+
+    function banner(msg, kind) {
+      var el = document.getElementById('bp-inv-banner');
+      if (!el) return;
+      el.textContent = msg || '';
+      el.hidden = !msg;
+      el.setAttribute('data-kind', kind || 'info');
+      if (msg) el.removeAttribute('hidden');
+    }
+
+    function stepTitle(n) {
+      return (
+        {
+          1: 'Identidade',
+          2: 'Nível',
+          3: 'Áreas da aplicação',
+          4: 'Cancelamento de vendas',
+          5: 'Credencial inicial',
+          6: 'Confirmar',
+        }[n] || ''
+      );
+    }
+
+    function validateEmail(v) {
+      if (!v) return 'Indique o email de acesso.';
+      if (v.length > 180) return 'Email demasiado longo.';
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return 'Email inválido. Use o formato nome@dominio.';
+      return '';
+    }
+
+    function validateNome(v) {
+      if (!v) return 'Indique o nome do colaborador.';
+      if (v.length < 2) return 'Nome demasiado curto (mínimo 2 caracteres).';
+      if (v.length > 80) return 'Nome demasiado longo (máximo 80 caracteres).';
+      return '';
+    }
+
+    function validatePass(v) {
+      if (!v) return '';
+      if (v.length < 8) return 'A palavra-passe deve ter pelo menos 8 caracteres.';
+      if (v.length > 72) return 'Palavra-passe demasiado longa.';
+      if (!/[0-9A-Za-z]/.test(v)) return 'Use letras ou números na palavra-passe.';
+      return '';
+    }
+
+    function validateStep(n) {
+      clearFieldErrs();
+      if (n === 1) {
+        var ne = validateNome(wiz.nome);
+        var ee = validateEmail(wiz.email);
+        if (ne) fieldErr('bp-inv-nome', ne);
+        if (ee) fieldErr('bp-inv-email', ee);
+        if (ne || ee) {
+          banner('Corrija os campos assinalados para continuar.', 'error');
+          return false;
+        }
+        return true;
+      }
+      if (n === 2) {
+        if (!wiz.role) {
+          fieldErr('bp-inv-role', 'Seleccione operador ou gerente.');
+          banner('Escolha o nível antes de avançar.', 'error');
+          return false;
+        }
+        return true;
+      }
+      if (n === 3) {
+        if (!wiz.tabs || typeof wiz.tabs !== 'object') {
+          banner('Defina pelo menos as áreas de acesso deste nível.', 'error');
+          return false;
+        }
+        return true;
+      }
+      if (n === 4) {
+        if (wiz.cancel_aprovar && !wiz.cancel_executar && !wiz.cancel_solicitar) {
+          banner(
+            'Quem aprova cancelamentos deve poder solicitar ou executar. Ajuste as opções.',
+            'error'
+          );
+          return false;
+        }
+        return true;
+      }
+      if (n === 5) {
+        var pe = validatePass(wiz.pass);
+        if (pe) {
+          fieldErr('bp-inv-pass', pe);
+          banner(pe, 'error');
+          return false;
+        }
+        return true;
+      }
+      return true;
+    }
+
+    function readStepIntoWiz() {
+      var n = document.getElementById('bp-inv-nome');
+      var e = document.getElementById('bp-inv-email');
+      var r = document.getElementById('bp-inv-role');
+      var p = document.getElementById('bp-inv-pass');
+      if (n) wiz.nome = (n.value || '').trim();
+      if (e) wiz.email = (e.value || '').trim().toLowerCase();
+      if (r) wiz.role = r.value || '';
+      if (p) wiz.pass = (p.value || '').trim();
+      var cs = document.getElementById('bp-inv-cancel-solicitar');
+      var ce = document.getElementById('bp-inv-cancel-executar');
+      var ca = document.getElementById('bp-inv-cancel-aprovar');
+      if (cs) wiz.cancel_solicitar = !!cs.checked;
+      if (ce) wiz.cancel_executar = !!ce.checked;
+      if (ca) wiz.cancel_aprovar = !!ca.checked;
+    }
+
+    async function ensureTabs() {
+      if (wiz.tabs && wiz.role) return true;
+      if (!wiz.role) return false;
+      var map = await escolherAcessosNivel(wiz.role);
+      if (!map) {
+        banner('A selecção de áreas foi cancelada. Escolha de novo o nível.', 'error');
+        wiz.tabs = null;
+        return false;
+      }
+      wiz.tabs = map;
+      INVITE_ACCESS = { role: wiz.role, tabs: map };
+      return true;
+    }
+
+    function render() {
+      var body = mountEl();
+      if (!body) return;
+      var s = wiz.step;
+      var progress =
+        '<ol class="bp-inv-steps" role="list" aria-label="Progresso do convite">';
+      for (var pi = 1; pi <= wiz.max; pi++) {
+        var cls = 'bp-inv-step-item';
+        if (pi < s) cls += ' is-done';
+        if (pi === s) cls += ' is-active';
+        progress +=
+          '<li class="' +
+          cls +
+          '" data-inv-step="' +
+          pi +
+          '"><span class="bp-inv-step-node"' +
+          (pi === s ? ' aria-current="step"' : '') +
+          '>' +
+          pi +
+          '</span></li>';
+      }
+      progress +=
+        '</ol><p class="bp-inv-step-label">' + esc(stepTitle(s)) + '</p>';
+      var ban =
+        '<p id="bp-inv-banner" class="bp-acessos-status" role="status" hidden></p>';
+
+      var html = '<div class="bp-acessos-panel bp-inv-wizard">' + progress + ban;
+
+      if (s === 1) {
+        html +=
+          '<div class="input-group" data-field="bp-inv-nome"><label class="input-label" for="bp-inv-nome">Nome</label>' +
+          '<input type="text" class="input-field" id="bp-inv-nome" maxlength="80" autocomplete="name" value="' +
+          esc(wiz.nome) +
+          '" />' +
+          '<p class="bp-field-error" id="err-bp-inv-nome" hidden></p></div>' +
+          '<div class="input-group" data-field="bp-inv-email"><label class="input-label" for="bp-inv-email">Email de acesso</label>' +
+          '<input type="email" class="input-field" id="bp-inv-email" maxlength="180" autocomplete="off" value="' +
+          esc(wiz.email) +
+          '" />' +
+          '<p class="bp-field-error" id="err-bp-inv-email" hidden></p></div>' +
+          '<p class="bp-acessos-meta">Este email será o início de sessão do colaborador neste salão.</p>';
+      } else if (s === 2) {
+        html +=
+          '<div class="input-group" data-field="bp-inv-role"><label class="input-label" for="bp-inv-role">Nível</label>' +
+          '<select class="input-field" id="bp-inv-role">' +
+          '<option value=""' +
+          (!wiz.role ? ' selected' : '') +
+          ' disabled>Seleccionar nível</option>' +
+          '<option value="operador"' +
+          (wiz.role === 'operador' ? ' selected' : '') +
+          '>Operador</option>' +
+          '<option value="gerente"' +
+          (wiz.role === 'gerente' ? ' selected' : '') +
+          '>Gerente</option></select>' +
+          '<p class="bp-field-error" id="err-bp-inv-role" hidden></p></div>' +
+          '<p class="bp-acessos-meta">O nível não concede sozinho poderes de cancelar vendas. Isso define-se no passo seguinte de cancelamento.</p>';
+      } else if (s === 3) {
+        var tabSummary = '';
+        if (wiz.tabs && typeof BP_ACCESS_TABS !== 'undefined') {
+          var on = [];
+          BP_ACCESS_TABS.forEach(function (tab) {
+            if (wiz.tabs[tab.id]) on.push(tab.label);
+          });
+          tabSummary = on.length
+            ? '<p class="bp-acessos-meta"><strong>Áreas seleccionadas:</strong> ' +
+              esc(on.join(', ')) +
+              '</p>'
+            : '<p class="bp-acessos-meta">Nenhuma área seleccionada.</p>';
+        } else {
+          tabSummary =
+            '<p class="bp-acessos-meta">Ainda não definiu as áreas. Use o botão abaixo.</p>';
+        }
+        html +=
+          tabSummary +
+          '<button type="button" class="btn btn-secondary btn-block" id="bp-inv-pick-tabs">Definir ou alterar áreas</button>';
+      } else if (s === 4) {
+        html +=
+          '<p class="bp-acessos-meta">Poderes sensíveis sobre vendas já registadas. Por omissão, nenhum está activo.</p>' +
+          '<label class="bp-inv-check"><input type="checkbox" id="bp-inv-cancel-solicitar"' +
+          (wiz.cancel_solicitar ? ' checked' : '') +
+          '/> Pode <strong>solicitar</strong> cancelamento</label>' +
+          '<label class="bp-inv-check"><input type="checkbox" id="bp-inv-cancel-executar"' +
+          (wiz.cancel_executar ? ' checked' : '') +
+          '/> Pode <strong>executar</strong> cancelamento (dentro das regras de tempo)</label>' +
+          '<label class="bp-inv-check"><input type="checkbox" id="bp-inv-cancel-aprovar"' +
+          (wiz.cancel_aprovar ? ' checked' : '') +
+          '/> Pode <strong>aprovar</strong> cancelamentos com mais de 15 minutos (Opção B)</label>' +
+          '<p class="bp-acessos-meta">A chave individual de cancelamento é gerida depois, pelo proprietário, quando o schema de governação estiver activo no servidor.</p>';
+      } else if (s === 5) {
+        html +=
+          '<div class="input-group" data-field="bp-inv-pass"><label class="input-label" for="bp-inv-pass">Palavra-passe inicial <span class="login-optional">(opcional)</span></label>' +
+          '<input type="password" class="input-field" id="bp-inv-pass" autocomplete="new-password" placeholder="Mínimo 8 caracteres" />' +
+          '<p class="bp-field-error" id="err-bp-inv-pass" hidden></p></div>' +
+          '<p class="bp-acessos-meta">Se deixar em branco, o colaborador define a palavra-passe pelo email de recuperação. Informe-o por um canal seguro.</p>';
+      } else if (s === 6) {
+        /* Espelho do passo 6 criar conta: resumo em linhas + Alterar → edição inline */
+        var caps = [];
+        if (wiz.cancel_solicitar) caps.push('solicitar');
+        if (wiz.cancel_executar) caps.push('executar');
+        if (wiz.cancel_aprovar) caps.push('aprovar');
+        function sumRow(field, label, value, editable, inputType, maxLen) {
+          var v = value == null ? '' : String(value);
+          var row =
+            '<div class="bp-signup-sum-row" data-sum-field="' +
+            field +
+            '">' +
+            '<div class="bp-signup-sum-view">' +
+            '<dt>' +
+            esc(label) +
+            '</dt><dd id="sum-' +
+            field +
+            '">' +
+            esc(v || '—') +
+            '</dd></div>';
+          if (editable) {
+            row +=
+              '<button type="button" class="bp-signup-alter" data-edit-field="' +
+              field +
+              '">Alterar</button>' +
+              '<div class="bp-signup-sum-edit" hidden>' +
+              '<input type="' +
+              (inputType || 'text') +
+              '" class="input-field bp-signup-inline-input" id="' +
+              field +
+              '" maxlength="' +
+              (maxLen || 180) +
+              '" value="' +
+              esc(v) +
+              '" />' +
+              '<button type="button" class="bp-signup-confirm" data-confirm-field="' +
+              field +
+              '">Confirmar</button>' +
+              '<p class="bp-field-error" id="err-' +
+              field +
+              '" hidden></p></div>';
+          }
+          row += '</div>';
+          return row;
+        }
+        html +=
+          '<dl class="bp-signup-summary bp-inv-summary">' +
+          sumRow('bp-inv-nome', 'Nome', wiz.nome, true, 'text', 80) +
+          sumRow('bp-inv-email', 'Email de acesso', wiz.email, true, 'email', 180) +
+          sumRow('bp-inv-role-ro', 'Nível', roleLabel(wiz.role), false) +
+          sumRow(
+            'bp-inv-cancel-ro',
+            'Cancelamento',
+            caps.length ? caps.join(', ') : 'sem poderes sensíveis',
+            false
+          ) +
+          sumRow(
+            'bp-inv-pass-ro',
+            'Palavra-passe',
+            wiz.pass ? 'Definida por si' : 'A definir pelo colaborador',
+            false
+          ) +
+          '</dl>';
+      }
+
+      html +=
+        '<div class="bp-inv-actions">' +
+        (s > 1
+          ? '<button type="button" class="btn btn-secondary" id="bp-inv-prev">Voltar</button>'
+          : '') +
+        (s < wiz.max
+          ? '<button type="button" class="btn btn-primary" id="bp-inv-next">Continuar</button>'
+          : '<button type="button" class="btn btn-primary" id="bp-inv-submit">Confirmar e criar</button>') +
+        '</div></div>';
+
+      body.innerHTML = html;
+
+      var prev = document.getElementById('bp-inv-prev');
+
+      /* Passo 6: Alterar / Confirmar como no criar conta */
+      if (s === 6) {
+        body.querySelectorAll('.bp-signup-alter').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var field = btn.getAttribute('data-edit-field');
+            var row = btn.closest('.bp-signup-sum-row');
+            if (!row) return;
+            var view = row.querySelector('.bp-signup-sum-view');
+            var edit = row.querySelector('.bp-signup-sum-edit');
+            if (view) view.hidden = true;
+            btn.hidden = true;
+            if (edit) {
+              edit.hidden = false;
+              var inp = edit.querySelector('input');
+              if (inp) {
+                try {
+                  inp.focus();
+                  inp.select();
+                } catch (_) {}
+              }
+            }
+          });
+        });
+        body.querySelectorAll('.bp-signup-confirm').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var field = btn.getAttribute('data-confirm-field');
+            var row = btn.closest('.bp-signup-sum-row');
+            if (!row || !field) return;
+            var inp = row.querySelector('input');
+            var val = inp ? String(inp.value || '').trim() : '';
+            var errMsg = '';
+            if (field === 'bp-inv-nome') {
+              errMsg = validateNome(val);
+              if (!errMsg) wiz.nome = val;
+            } else if (field === 'bp-inv-email') {
+              errMsg = validateEmail(val.toLowerCase());
+              if (!errMsg) wiz.email = val.toLowerCase();
+            }
+            var errEl = document.getElementById('err-' + field);
+            if (errEl) {
+              errEl.textContent = errMsg || '';
+              errEl.hidden = !errMsg;
+            }
+            if (errMsg) return;
+            var dd = row.querySelector('dd');
+            if (dd) dd.textContent = field === 'bp-inv-email' ? wiz.email : wiz.nome;
+            var view = row.querySelector('.bp-signup-sum-view');
+            var edit = row.querySelector('.bp-signup-sum-edit');
+            var alter = row.querySelector('.bp-signup-alter');
+            if (edit) edit.hidden = true;
+            if (view) view.hidden = false;
+            if (alter) alter.hidden = false;
+            banner('', 'info');
+          });
+        });
+      }
+      var next = document.getElementById('bp-inv-next');
+      var submit = document.getElementById('bp-inv-submit');
+      var pick = document.getElementById('bp-inv-pick-tabs');
+
+      if (prev) {
+        prev.onclick = function () {
+          readStepIntoWiz();
+          wiz.step = Math.max(1, wiz.step - 1);
+          render();
+        };
+      }
+      if (next) {
+        next.onclick = async function () {
+          readStepIntoWiz();
+          if (wiz.step === 2 && wiz.role && !wiz.tabs) {
+            /* ao sair do nível, forçar áreas se ainda não há */
+          }
+          if (wiz.step === 3) {
+            if (!wiz.tabs) {
+              var okTabs = await ensureTabs();
+              if (!okTabs) return;
+            }
+          }
+          if (!validateStep(wiz.step)) return;
+          if (wiz.step === 2) {
+            /* após nível válido, se ainda sem tabs, abrir picker no passo 3 */
+          }
+          wiz.step = Math.min(wiz.max, wiz.step + 1);
+          if (wiz.step === 3 && !wiz.tabs) {
+            render();
+            var ok2 = await ensureTabs();
+            if (!ok2) {
+              wiz.step = 2;
+              render();
+              banner('É obrigatório definir as áreas de acesso.', 'error');
+              return;
+            }
+          }
+          render();
+        };
+      }
+      if (pick) {
+        pick.onclick = async function () {
+          readStepIntoWiz();
+          if (!wiz.role) {
+            banner('Seleccione o nível primeiro.', 'error');
+            return;
+          }
+          var map = await escolherAcessosNivel(wiz.role);
+          if (!map) {
+            banner('Selecção de áreas cancelada. Nada foi alterado.', 'info');
+            return;
+          }
+          wiz.tabs = map;
+          INVITE_ACCESS = { role: wiz.role, tabs: map };
+          banner('Áreas actualizadas. Pode continuar.', 'ok');
+          render();
+        };
+      }
+      if (submit) {
+        submit.onclick = async function () {
+          readStepIntoWiz();
+          /* Se edição inline estiver aberta, ler valores actuais */
+          var nInp = document.getElementById('bp-inv-nome');
+          var eInp = document.getElementById('bp-inv-email');
+          if (nInp) wiz.nome = String(nInp.value || '').trim();
+          if (eInp) wiz.email = String(eInp.value || '').trim().toLowerCase();
+          var eNome = validateNome(wiz.nome || '');
+          var eMail = validateEmail(wiz.email || '');
+          if (eNome || eMail) {
+            banner(eNome || eMail, 'error');
+            var openField = eMail ? 'bp-inv-email' : 'bp-inv-nome';
+            var alterBtn = body.querySelector('.bp-signup-alter[data-edit-field="' + openField + '"]');
+            if (alterBtn) alterBtn.click();
+            var errEl = document.getElementById('err-' + openField);
+            if (errEl) {
+              errEl.textContent = eNome || eMail;
+              errEl.hidden = false;
+            }
+            return;
+          }
+          if (!validateStep(2) || !validateStep(3) || !validateStep(4) || !validateStep(5)) {
+            banner('Há dados em falta nos passos anteriores. Use Voltar só se precisar de alterar nível ou áreas.', 'error');
+            return;
+          }
+          if (!wiz.tabs) {
+            banner('Faltam as áreas de acesso.', 'error');
+            return;
+          }
+          banner('A validar a sua identidade…', 'info');
+          submit.disabled = true;
+          try {
+            if (!(await bpReauthPassword())) {
+              banner('Criação cancelada: a palavra-passe do responsável não foi validada.', 'error');
+              return;
+            }
+            banner('A criar o membro no servidor…', 'info');
+            var url =
+              (typeof INVITE_MEMBRO_EDGE_URL !== 'undefined' && INVITE_MEMBRO_EDGE_URL) ||
+              SUPABASE_URL + '/functions/v1/super-worker';
+            var res = await edgePost(url, {
+              nome: wiz.nome,
+              email: wiz.email,
+              role: wiz.role,
+              password: wiz.pass || undefined,
+              access_tabs: wiz.tabs,
+              cancel_solicitar: !!wiz.cancel_solicitar,
+              cancel_executar: !!wiz.cancel_executar,
+              cancel_aprovar: !!wiz.cancel_aprovar,
+            });
+            var msg =
+              (res && res.note) ||
+              'Membro criado. Nível e áreas aplicados. Poderes de cancelamento foram enviados ao servidor quando suportados.';
+            try {
+              if (typeof BPCancelAudit !== 'undefined' && BPCancelAudit.append) {
+                BPCancelAudit.append({
+                  type: 'membro_criado',
+                  email: wiz.email,
+                  nome: wiz.nome,
+                  role: wiz.role,
+                  cancel_solicitar: wiz.cancel_solicitar,
+                  cancel_executar: wiz.cancel_executar,
+                  cancel_aprovar: wiz.cancel_aprovar,
+                });
+              }
+            } catch (_) {}
+            entendi(msg, 'Membro adicionado');
+            INVITE_ACCESS = null;
+            openMembros(false);
+          } catch (e) {
+            /* Conflitos de email/IMEI: ficam no passo 6 com edição no campo — sem voltar atrás. */
+            var raw = String((e && (e.message || e.error_description || e.msg)) || '');
+            var low = raw.toLowerCase();
+            var emailConflict =
+              low.indexOf('email') >= 0 &&
+              (low.indexOf('já') >= 0 ||
+                low.indexOf('ja ') >= 0 ||
+                low.indexOf('exist') >= 0 ||
+                low.indexOf('registered') >= 0 ||
+                low.indexOf('already') >= 0 ||
+                low.indexOf('duplicate') >= 0 ||
+                (e && (e.status === 409 || e.code === '23505')));
+            if (emailConflict) {
+              var msgEmail =
+                raw && raw.length < 160
+                  ? raw
+                  : 'Este email já tem conta. Use outro email.';
+              banner(msgEmail, 'error');
+              var alterEmail = document.querySelector(
+                '#tab-acessos .bp-signup-alter[data-edit-field="bp-inv-email"]'
+              );
+              if (alterEmail && !alterEmail.hidden) {
+                try {
+                  alterEmail.click();
+                } catch (_) {}
+              }
+              var errEmail = document.getElementById('err-bp-inv-email');
+              if (errEmail) {
+                errEmail.textContent = msgEmail;
+                errEmail.hidden = false;
+              }
+            } else if (e && e.code === 'NETWORK') {
+              banner(e.message || 'Não foi possível contactar o servidor. Tente de novo.', 'error');
+            } else {
+              banner(raw || 'Não foi possível criar o membro.', 'error');
+            }
+            var m =
+              (e && e.message) ||
+              'Não foi possível criar o membro. Nada foi assumido como concluído.';
+            banner(m, 'error');
+          } finally {
+            submit.disabled = false;
+          }
+        };
+      }
+    }
+
+    render();
   }
 
   async function openMembroDetalhe(uid) {

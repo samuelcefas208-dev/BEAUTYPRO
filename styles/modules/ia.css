@@ -2310,3 +2310,100 @@ body.ia-chat-focus #tab-ia .ia-composer-panel {
 .ia-visao-table tr:last-child td {
   border-bottom: 0;
 }
+
+
+/* ===== Benza Voice (hold-to-talk) ===== */
+.ia-composer-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+.ia-mic-btn {
+  position: relative;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  border: 1px solid rgba(31, 41, 55, 0.14);
+  background: #fff;
+  color: #1f2937;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+.ia-mic-btn:hover {
+  background: #f8f7f4;
+  border-color: rgba(183, 121, 31, 0.35);
+  color: #b7791f;
+}
+.ia-mic-btn.is-listening {
+  background: #b7791f;
+  border-color: #b7791f;
+  color: #fff;
+  transform: scale(1.04);
+}
+.ia-mic-btn.is-processing {
+  background: #f3f0ea;
+  border-color: rgba(183, 121, 31, 0.4);
+  color: #b7791f;
+}
+.ia-mic-btn[hidden],
+.ia-mic-btn.is-unsupported {
+  display: none !important;
+}
+.ia-mic-pulse {
+  display: none;
+  position: absolute;
+  inset: -4px;
+  border-radius: 14px;
+  border: 2px solid rgba(183, 121, 31, 0.45);
+  animation: ia-mic-pulse 1.1s ease-out infinite;
+  pointer-events: none;
+}
+.ia-mic-btn.is-listening .ia-mic-pulse {
+  display: block;
+}
+@keyframes ia-mic-pulse {
+  0% { transform: scale(0.92); opacity: 0.85; }
+  100% { transform: scale(1.18); opacity: 0; }
+}
+.ia-voice-hint {
+  margin: 6px 2px 0;
+  font-size: 12px;
+  line-height: 1.35;
+  color: #78716c;
+  min-height: 0;
+}
+.ia-voice-hint[hidden] {
+  display: none !important;
+}
+
+
+/* Neutro: microfone sem fundo de botão */
+.ia-mic-btn {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: #57534e !important;
+}
+.ia-mic-btn:hover {
+  background: transparent !important;
+  color: #1c1917 !important;
+  border: none !important;
+}
+.ia-mic-btn.is-listening {
+  background: transparent !important;
+  color: #b7791f !important;
+  border: none !important;
+  transform: none;
+}
+.ia-mic-btn.is-processing {
+  background: transparent !important;
+  color: #b7791f !important;
+  border: none !important;
+}

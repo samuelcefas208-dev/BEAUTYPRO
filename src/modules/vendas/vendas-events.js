@@ -218,39 +218,23 @@ document.getElementById('btn-imprimir-recibo').addEventListener('click', () => {
 // R50 — Cancelar venda (confirmação + motivo)
 document.getElementById('btn-cancelar-venda')?.addEventListener('click', async function () {
   if (!vendaAtual || !vendaAtual.id) {
-    if (typeof toast === 'function') toast('Nenhuma venda seleccionada.', 'warning');
+    var err0 = document.getElementById('cancel-venda-error');
+    if (err0) { err0.textContent = 'Nenhuma venda seleccionada.'; err0.hidden = false; }
+    else if (typeof toast === 'function') toast('Nenhuma venda seleccionada.', 'warning');
     return;
   }
-  if (String(vendaAtual.status || '').toLowerCase() === 'cancelado') {
+  if (typeof BPCancelPolicy !== 'undefined' && BPCancelPolicy.isVendaCancelada(vendaAtual)) {
     if (typeof toast === 'function') toast('Esta venda já está cancelada.', 'warning');
     return;
   }
-  var ok = true;
-  if (typeof showConfirmModal === 'function') {
-    ok = await showConfirmModal(
-      'Cancelar esta venda?',
-      'A venda deixa de contar no caixa e a comissão é estornada. O registo permanece no histórico. Indique o motivo a seguir.',
-      true,
-      { confirmLabel: 'Continuar', cancelLabel: 'Voltar', variant: 'destructive' }
-    );
-  }
-  if (!ok) return;
-  var motivo = '';
-  try {
-    motivo = window.prompt('Motivo do cancelamento (obrigatório):', '') || '';
-  } catch (_) {}
-  motivo = String(motivo).trim();
-  if (!motivo) {
-    if (typeof bpNotifyFormError === 'function') bpNotifyFormError('Indique o motivo do cancelamento para continuar.');
-    else if (typeof toast === 'function') toast('Indique o motivo do cancelamento para continuar.', 'warning');
+  if (typeof openCancelarVendaModal === 'function') {
+    openCancelarVendaModal(vendaAtual);
     return;
   }
-  var done = typeof cancelarVenda === 'function' ? await cancelarVenda(vendaAtual.id, motivo) : false;
-  if (done) {
-    closeModal('modal-detalhe-venda');
-    if (typeof updateUI === 'function') updateUI();
-  }
+  /* fallback mínimo se o modal não carregou */
+  if (typeof toast === 'function') toast('Interface de cancelamento indisponível.', 'error');
 });
+
 
 
 if (typeof window !== "undefined") {

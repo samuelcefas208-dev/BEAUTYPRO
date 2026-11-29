@@ -1,3 +1,71 @@
+
+function bpApplyProfileCancelCaps(profile) {
+  try {
+    if (typeof state === 'undefined' || !state.config) return;
+    if (!profile) return;
+    state.config.is_owner = !!profile.is_owner;
+    state.config.isOwner = !!profile.is_owner;
+    var hasCols =
+      profile.cancel_solicitar != null ||
+      profile.cancel_aprovar != null ||
+      profile.cancel_executar != null;
+    state.config.cancelSchemaReady = hasCols;
+    state.config.cancelCaps = {
+      schemaReady: hasCols,
+      cancel_solicitar: !!profile.cancel_solicitar,
+      cancel_aprovar: !!profile.cancel_aprovar,
+      cancel_executar: !!profile.cancel_executar,
+    };
+  } catch (_) {}
+}
+
+/**
+ * Perfil de sessão — SELECT base estável (sem colunas opcionais de governação).
+ * Colunas cancel_* só enriquecem se existirem; se faltarem no schema, o login NÃO pode falhar.
+ * @returns {Promise<{ profile: object|null, error: object|null, reason: string }>}
+ */
+async function bpFetchUserProfile(userId) {
+  if (!userId || typeof supabaseClient === 'undefined' || !supabaseClient) {
+    return { profile: null, error: { message: 'Cliente Auth indisponível' }, reason: 'no_client' };
+  }
+  var baseCols = 'salao_id, role, nome, bloqueado, ativo, is_owner';
+  var profile = null;
+  var error = null;
+  try {
+    var pr = await supabaseClient
+      .from('profiles')
+      .select(baseCols)
+      .eq('user_id', userId)
+      .maybeSingle();
+    error = pr && pr.error ? pr.error : null;
+    profile = pr && pr.data ? pr.data : null;
+  } catch (e) {
+    return { profile: null, error: e, reason: 'exception' };
+  }
+  if (error) {
+    return { profile: null, error: error, reason: 'query_error' };
+  }
+  if (!profile) {
+    return { profile: null, error: null, reason: 'no_row' };
+  }
+  /* Enrichment opcional — falha silenciosa se colunas não existirem */
+  try {
+    var pr2 = await supabaseClient
+      .from('profiles')
+      .select('cancel_solicitar, cancel_aprovar, cancel_executar')
+      .eq('user_id', userId)
+      .maybeSingle();
+    if (pr2 && pr2.data && !pr2.error) {
+      profile.cancel_solicitar = pr2.data.cancel_solicitar;
+      profile.cancel_aprovar = pr2.data.cancel_aprovar;
+      profile.cancel_executar = pr2.data.cancel_executar;
+    }
+  } catch (_) {}
+  return { profile: profile, error: null, reason: 'ok' };
+}
+
+
+
 /* BelezaPro D-5.3 — core/auth-supabase.js
  * Extraído de app.bundle.js (FILE: auth-supabase.js).
  *
@@ -152,18 +220,44 @@ async function bpEnterFromSession(session, source) {
 
   var profile = null;
   var profileError = null;
+  var profileReason = '';
   try {
-    var pr = await supabaseClient
-      .from('profiles')
-      .select('salao_id, role, nome, bloqueado, ativo, is_owner')
-      .eq('user_id', session.user.id)
-      .maybeSingle();
-    profileError = pr && pr.error;
-    profile = pr && pr.data;
+    if (typeof bpFetchUserProfile === 'function') {
+      var fetched = await bpFetchUserProfile(session.user.id);
+      profile = fetched.profile;
+      profileError = fetched.error;
+      profileReason = fetched.reason || '';
+    } else {
+      var pr = await supabaseClient
+        .from('profiles')
+        .select('salao_id, role, nome, bloqueado, ativo, is_owner')
+        .eq('user_id', session.user.id)
+        .maybeSingle();
+      profileError = pr && pr.error;
+      profile = pr && pr.data;
+    }
   } catch (e) {
     profileError = e;
+    profileReason = 'exception';
   }
 
+  /* Erro de query (rede/schema/RLS) — NÃO confundir com «sem perfil» / criar espaço */
+  if (profileError && !profile) {
+    try {
+      if (typeof bpShowLoginShell === 'function') bpShowLoginShell();
+      if (typeof bpShowAuthPanel === 'function') bpShowAuthPanel('login');
+    } catch (_) {}
+    var msgQ =
+      'Não foi possível carregar o perfil da conta. Verifique a ligação e tente de novo. Se o problema continuar, contacte o suporte.';
+    try {
+      if (typeof bpLoginShowError === 'function') bpLoginShowError(msgQ);
+    } catch (_) {}
+    if (typeof toast === 'function') toast(msgQ, 'error');
+    try {
+      await supabaseClient.auth.signOut({ scope: 'local' });
+    } catch (_) {}
+    return { ok: false, reason: 'profile_error', error: profileError, session: session };
+  }
 
   if (profile && (profile.bloqueado === true || profile.ativo === false)) {
     try {
@@ -207,7 +301,7 @@ async function bpEnterFromSession(session, source) {
       if (nifEl && nif && !nifEl.value) nifEl.value = String(nif);
     } catch (_) {}
     if (typeof toast === 'function') {
-      toast('Indique os dados da organização para criar o espaço de trabalho.', 'info');
+      toast('Conta autenticada, mas ainda sem organização associada. Complete os dados da empresa para criar o espaço de trabalho — isto não é um novo registo de email.', 'info');
     }
     return { ok: false, reason: 'no_profile', session: session };
   }
@@ -223,6 +317,7 @@ async function bpEnterFromSession(session, source) {
     state.config.salaoId = profile.salao_id;
     state.config.storeName = profile.nome || state.config.storeName || 'Salão';
     state.config.userRole = profile.role;
+        bpApplyProfileCancelCaps(profile);
     if (typeof bpMarkSessionLocal === 'function') bpMarkSessionLocal(profile.salao_id);
     try {
       if (profile.role) localStorage.setItem('bp_user_role', profile.role);
@@ -269,9 +364,21 @@ async function bpEnterFromSession(session, source) {
     if (typeof bpHideBootOverlay === 'function') bpHideBootOverlay();
   } catch (_) {}
 
-  if (typeof toast === 'function') {
-    toast('Bem-vindo(a)' + (profile.nome ? ', ' + profile.nome : '') + '!', 'success');
-  }
+  /* Saudação: só em entrada real (login/OAuth/provision), uma vez por aba de sessão.
+   * Boot, resume e reentrada por foco NÃO devem voltar a cumprimentar. */
+  try {
+    var src = String(source || '');
+    var greetOk = src === 'password' || src === 'google' || src === 'provision';
+    var greetKey = 'bp_greeted_' + String((session && session.user && session.user.id) || profile.user_id || 'x');
+    if (greetOk && typeof toast === 'function') {
+      var already = false;
+      try { already = sessionStorage.getItem(greetKey) === '1'; } catch (_) {}
+      if (!already) {
+        toast('Bem-vindo(a)' + (profile.nome ? ', ' + profile.nome : '') + '!', 'success');
+        try { sessionStorage.setItem(greetKey, '1'); } catch (_) {}
+      }
+    }
+  } catch (_) {}
   try {
     if (typeof carregarHistoricoIA === 'function') carregarHistoricoIA();
   } catch (_) {}
@@ -405,7 +512,14 @@ function bpClearSessionLocal() {
   try {
     localStorage.setItem('bp_logged_out', '1');
     try { if (typeof bpClearBootSessionFlags === 'function') bpClearBootSessionFlags(); } catch (_) {}
-    try { sessionStorage.removeItem('bp_boot_completed'); sessionStorage.removeItem('bp_account_switch'); } catch (_) {}
+    try {
+      sessionStorage.removeItem('bp_boot_completed');
+      sessionStorage.removeItem('bp_account_switch');
+      /* Limpar saudações desta aba para o próximo login real */
+      Object.keys(sessionStorage).forEach(function (k) {
+        if (k.indexOf('bp_greeted_') === 0) sessionStorage.removeItem(k);
+      });
+    } catch (_) {}
     localStorage.removeItem('bp_session_active');
     localStorage.removeItem('bp_salao_id_cache');
     localStorage.removeItem('bp_user_role');
@@ -650,7 +764,7 @@ async function checkSession() {
           var session = res && res.data ? res.data.session : null;
           if (!session) return null;
           return bpWithTimeout(
-            supabaseClient.from('profiles').select('salao_id, role, nome, bloqueado, ativo, is_owner').eq('user_id', session.user.id).single(),
+            supabaseClient.from('profiles').select('salao_id, role, nome, bloqueado, ativo, is_owner').eq('user_id', session.user.id).maybeSingle(),
             2000,
             'profile_bg'
           );
@@ -664,6 +778,7 @@ async function checkSession() {
           }
           if (profile.role) {
             state.config.userRole = profile.role;
+        bpApplyProfileCancelCaps(profile);
             try { localStorage.setItem('bp_user_role', profile.role); } catch (_) {}
           }
           if (profile.nome) state.config.storeName = profile.nome || state.config.storeName;
@@ -771,7 +886,7 @@ async function checkSession() {
     var profile = null;
     try {
       var pr = await bpWithTimeout(
-        supabaseClient.from('profiles').select('salao_id, role, nome, bloqueado, ativo, is_owner').eq('user_id', session.user.id).single(),
+        supabaseClient.from('profiles').select('salao_id, role, nome, bloqueado, ativo, is_owner').eq('user_id', session.user.id).maybeSingle(),
         2500,
         'profile'
       );
@@ -784,6 +899,7 @@ async function checkSession() {
       state.config.salaoId = profile.salao_id;
       state.config.storeName = profile.nome || state.config.storeName || 'Salão';
       state.config.userRole = profile.role;
+        bpApplyProfileCancelCaps(profile);
       try { if (profile.role) localStorage.setItem('bp_user_role', profile.role); } catch (_) {}
       bpMarkSessionLocal(profile.salao_id);
       if (typeof saveConfig === 'function') {
@@ -1022,8 +1138,8 @@ function bpLoginMapAuthError(error) {
   if (low.indexOf('invalid login') >= 0 || low.indexOf('invalid credentials') >= 0 || low.indexOf('invalid_grant') >= 0) {
     return bpAuthT('login_bad');
   }
-  if (low.indexOf('too many') >= 0 || low.indexOf('rate') >= 0) {
-    return 'Demasiadas tentativas. Aguarde um momento e tente novamente.';
+  if (/too many requests|rate.?limit|over_email_send_rate_limit|429/.test(low)) {
+    return 'Estamos com problemas no envio. Tente mais tarde.';
   }
   if (low.indexOf('network') >= 0 || low.indexOf('fetch') >= 0) {
     return bpAuthT('login_network');
@@ -1093,8 +1209,8 @@ document.getElementById('login-btn').addEventListener('click', async function() 
     var _loginMsg;
     if (/email not confirmed/.test(low)) {
       _loginMsg = 'Confirme o email antes de entrar.';
-    } else if (/too many requests|rate limit/.test(low)) {
-      _loginMsg = 'Demasiadas tentativas. Aguarde um momento.';
+    } else if (/too many requests|rate.?limit|over_email_send_rate_limit/.test(low)) {
+      _loginMsg = 'Estamos com problemas no envio. Tente mais tarde.';
     } else if (/network|fetch|offline/.test(low)) {
       _loginMsg = 'Sem ligação à rede. Tente novamente.';
     } else if (/user not found|user_not_found|no user found|invalid login|invalid_credentials|invalid email or password/.test(low)) {
@@ -1141,64 +1257,116 @@ document.getElementById('login-btn').addEventListener('click', async function() 
       });
     }
 
+    function bpForgotShowStep(n) {
+      var s1 = document.getElementById('forgot-step-1');
+      var s2 = document.getElementById('forgot-step-2');
+      var s3 = document.getElementById('forgot-step-3');
+      if (s1) { s1.hidden = n !== 1; if (n !== 1) s1.setAttribute('hidden', ''); else s1.removeAttribute('hidden'); }
+      if (s2) { s2.hidden = n !== 2; if (n !== 2) s2.setAttribute('hidden', ''); else s2.removeAttribute('hidden'); }
+      if (s3) { s3.hidden = n !== 3; if (n !== 3) s3.setAttribute('hidden', ''); else s3.removeAttribute('hidden'); }
+    }
+    function bpForgotShowError(id, msg) {
+      var el = document.getElementById(id || 'forgot-error');
+      if (!el) return;
+      if (!msg) {
+        el.textContent = '';
+        el.hidden = true;
+        el.setAttribute('hidden', '');
+        return;
+      }
+      el.textContent = msg;
+      el.hidden = false;
+      el.removeAttribute('hidden');
+    }
     var forgot = document.getElementById('login-forgot-btn');
     if (forgot && !forgot.dataset.bpBound) {
       forgot.dataset.bpBound = '1';
-      forgot.addEventListener('click', async function () {
-        var email = (document.getElementById('login-email') && document.getElementById('login-email').value || '').trim();
+      forgot.addEventListener('click', function () {
         try { bpLoginShowError(''); } catch (_) {}
+        var pre = (document.getElementById('login-email') && document.getElementById('login-email').value || '').trim();
+        var fe = document.getElementById('forgot-email');
+        if (fe && pre) fe.value = pre;
+        bpForgotShowStep(1);
+        bpForgotShowError('forgot-error', '');
+        if (typeof bpShowAuthPanel === 'function') bpShowAuthPanel('forgot');
+        try { if (fe) fe.focus(); } catch (_) {}
+      });
+    }
+    var forgotNext = document.getElementById('forgot-next-btn');
+    if (forgotNext && !forgotNext.dataset.bpBound) {
+      forgotNext.dataset.bpBound = '1';
+      forgotNext.addEventListener('click', function () {
+        var email = (document.getElementById('forgot-email') && document.getElementById('forgot-email').value || '').trim().toLowerCase();
+        bpForgotShowError('forgot-error', '');
         if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
-          var m = 'Indique o email da conta para recuperar a palavra-passe.';
-          try { bpLoginShowError(m); } catch (_) {}
-          if (typeof toast === 'function') toast(m, 'warning');
-          try { document.getElementById('login-email').focus(); } catch (_) {}
+          bpForgotShowError('forgot-error', 'Indique o email correcto da sua conta.');
+          return;
+        }
+        window.__bpForgotEmail = email;
+        var disp = document.getElementById('forgot-email-display');
+        if (disp) disp.textContent = email;
+        bpForgotShowStep(2);
+        bpForgotShowError('forgot-error-2', '');
+      });
+    }
+    var forgotChange = document.getElementById('forgot-change-email');
+    if (forgotChange && !forgotChange.dataset.bpBound) {
+      forgotChange.dataset.bpBound = '1';
+      forgotChange.addEventListener('click', function () {
+        bpForgotShowStep(1);
+        bpForgotShowError('forgot-error', '');
+        try { document.getElementById('forgot-email').focus(); } catch (_) {}
+      });
+    }
+    var forgotSend = document.getElementById('forgot-send-btn');
+    if (forgotSend && !forgotSend.dataset.bpBound) {
+      forgotSend.dataset.bpBound = '1';
+      forgotSend.addEventListener('click', async function () {
+        var email = (window.__bpForgotEmail || (document.getElementById('forgot-email') && document.getElementById('forgot-email').value) || '').trim().toLowerCase();
+        bpForgotShowError('forgot-error-2', '');
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+          bpForgotShowStep(1);
+          bpForgotShowError('forgot-error', 'Indique o email correcto da sua conta.');
           return;
         }
         if (!navigator.onLine) {
-          var off = 'É necessária ligação à internet para recuperar a palavra-passe.';
-          try { bpLoginShowError(off); } catch (_) {}
-          if (typeof toast === 'function') toast(off, 'warning');
+          bpForgotShowError('forgot-error-2', 'É necessária ligação à internet.');
           return;
         }
-        forgot.disabled = true;
+        forgotSend.disabled = true;
         try {
           var redirectTo = typeof bpAuthRedirectTo === 'function'
             ? bpAuthRedirectTo('bp_recovery=1')
-            : ('https://tatilson.vercel.app/?bp_recovery=1');
+            : ((location.origin || '') + (location.pathname || '/') + '?bp_recovery=1');
           var res = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo: redirectTo });
           if (res && res.error) throw res.error;
-          var ok =
-            'Se existir conta com este email, receberá um link para redefinir a palavra-passe. ' +
-            'Abra o link no telemóvel/PC (preferência: tatilson.vercel.app).';
-          try { bpLoginShowError(''); } catch (_) {}
-          if (typeof toast === 'function') toast('Email de recuperação enviado (se a conta existir).', 'success');
-          try {
-            var lead = document.getElementById('login-error');
-            if (lead) {
-              lead.textContent = ok;
-              lead.hidden = false;
-              lead.removeAttribute('hidden');
-            }
-          } catch (_) {}
+          var sent = document.getElementById('forgot-sent-email');
+          if (sent) sent.textContent = email;
+          bpForgotShowStep(3);
         } catch (err) {
-          var raw = err && err.message ? String(err.message) : '';
-          var msg = 'Não foi possível enviar a recuperação. Tente mais tarde.';
-          if (/redirect/i.test(raw) || /not allowed|whitelist|allowlist/i.test(raw)) {
-            msg =
-              'URL de retorno não autorizada no Supabase. Em Authentication → URL Configuration, adicione https://tatilson.vercel.app/**';
-          } else if (/rate|limit|too many/i.test(raw)) {
-            msg = 'Demasiadas tentativas. Aguarde alguns minutos.';
-          } else if (/network|fetch|failed/i.test(raw)) {
-            msg = 'Falha de rede. Verifique a ligação e tente de novo.';
-          } else if (/email/i.test(raw) && /invalid/i.test(raw)) {
-            msg = bpAuthT('err_email');
+          var classified = typeof bpAuthClassifyError === 'function' ? bpAuthClassifyError(err) : null;
+          var msg = (classified && classified.msg) || 'Estamos com problemas no envio. Tente mais tarde.';
+          if (classified && classified.kind === 'rate_limit') {
+            msg = 'Estamos com problemas no envio. Tente mais tarde.';
           }
-          try { console.warn('[auth] resetPassword', raw); } catch (_) {}
-          try { bpLoginShowError(msg); } catch (_) {}
-          if (typeof toast === 'function') toast(msg, 'error');
+          bpForgotShowError('forgot-error-2', msg);
         } finally {
-          forgot.disabled = false;
+          forgotSend.disabled = false;
         }
+      });
+    }
+    var forgotBack = document.getElementById('forgot-back-login');
+    if (forgotBack && !forgotBack.dataset.bpBound) {
+      forgotBack.dataset.bpBound = '1';
+      forgotBack.addEventListener('click', function () {
+        if (typeof bpShowAuthPanel === 'function') bpShowAuthPanel('login');
+      });
+    }
+    var forgotDone = document.getElementById('forgot-done-login');
+    if (forgotDone && !forgotDone.dataset.bpBound) {
+      forgotDone.dataset.bpBound = '1';
+      forgotDone.addEventListener('click', function () {
+        if (typeof bpShowAuthPanel === 'function') bpShowAuthPanel('login');
       });
     }
 
@@ -1462,11 +1630,34 @@ if (typeof window !== 'undefined') {
 
 
 /** F4 — painéis login | recovery | signup (só um visível) */
+
+(function bpBindLoginEnter() {
+  function goLogin(e) {
+    if (!e || e.key !== 'Enter') return;
+    e.preventDefault();
+    var btn = document.getElementById('login-btn');
+    if (btn && !btn.disabled) btn.click();
+  }
+  try {
+    var em = document.getElementById('login-email');
+    var pw = document.getElementById('login-password');
+    if (em && !em.dataset.bpEnter) {
+      em.dataset.bpEnter = '1';
+      em.addEventListener('keydown', goLogin);
+    }
+    if (pw && !pw.dataset.bpEnter) {
+      pw.dataset.bpEnter = '1';
+      pw.addEventListener('keydown', goLogin);
+    }
+  } catch (_) {}
+})();
+
 function bpShowAuthPanel(mode) {
   var main = document.getElementById('login-card-main');
   var rec = document.getElementById('login-recovery-card');
   var sig = document.getElementById('login-signup-card');
   var onb = document.getElementById('login-onboarding-card');
+  var forg = document.getElementById('login-forgot-card');
   function setEl(el, on) {
     if (!el) return;
     if (on) {
@@ -1482,6 +1673,21 @@ function bpShowAuthPanel(mode) {
   setEl(main, mode === 'login');
   setEl(rec, mode === 'recovery');
   setEl(sig, mode === 'signup');
+  try {
+    if (mode === 'signup') {
+      /* hero actualizado em bpSignupSetStep */
+    } else if (mode === 'forgot') {
+      if (typeof bpAuthApplyHero === 'function') bpAuthApplyHero(BP_AUTH_HERO_FORGOT);
+    } else {
+      if (typeof bpAuthApplyHero === 'function') bpAuthApplyHero(BP_AUTH_HERO_DEFAULT);
+    }
+  } catch (_) {}
+
+  setEl(forg, mode === 'forgot');
+  if (mode === 'login' || mode === 'recovery' || mode === 'forgot') {
+    try { window.__bpSignupLockStep = null; } catch (_) {}
+    try { window.__bpSignupFloor = null; } catch (_) {}
+  }
   if (mode === 'signup') {
     try {
       var draft = typeof bpSignupLoadDraft === 'function' ? bpSignupLoadDraft() : null;
@@ -1498,6 +1704,10 @@ function bpShowAuthPanel(mode) {
     }
   }
   setEl(onb, mode === 'onboarding');
+  if (mode === 'onboarding' && typeof bpPrefillOnboardingFromPending === 'function') {
+    try { bpPrefillOnboardingFromPending(); } catch (_) {}
+  }
+
   try {
     ['login-error', 'recovery-error', 'signup-error'].forEach(function (id) {
       var e = document.getElementById(id);
@@ -1565,6 +1775,53 @@ var __bpSignupStep = 1;
 var __bpSignupMax = 6;
 /** Rascunho do wizard — nunca inclui palavra-passe */
 var BP_SIGNUP_DRAFT_KEY = 'bp_signup_draft_v1';
+
+var BP_PENDING_ORG_KEY = 'bp_pending_org_v1';
+function bpSavePendingOrg(data) {
+  try {
+    localStorage.setItem(BP_PENDING_ORG_KEY, JSON.stringify({
+      empresa: (data && data.empresa) || '',
+      localizacao: (data && data.localizacao) || '',
+      nif_bi: (data && data.nif_bi) || '',
+      email: (data && data.email) || '',
+      savedAt: Date.now()
+    }));
+  } catch (_) {}
+}
+function bpLoadPendingOrg() {
+  try {
+    var raw = localStorage.getItem(BP_PENDING_ORG_KEY);
+    if (!raw) return null;
+    var o = JSON.parse(raw);
+    return o && typeof o === 'object' ? o : null;
+  } catch (_) { return null; }
+}
+function bpClearPendingOrg() {
+  try { localStorage.removeItem(BP_PENDING_ORG_KEY); } catch (_) {}
+}
+function bpPrefillOnboardingFromPending() {
+  var pending = bpLoadPendingOrg();
+  function fill(id, val) {
+    var el = document.getElementById(id);
+    if (!el || val == null || String(val).trim() === '') return;
+    if (!String(el.value || '').trim()) el.value = String(val).trim();
+  }
+  if (pending) {
+    fill('onboarding-empresa', pending.empresa);
+    fill('onboarding-localizacao', pending.localizacao);
+    fill('onboarding-nif', pending.nif_bi);
+  }
+  try {
+    supabaseClient.auth.getUser().then(function (res) {
+      var md = (res && res.data && res.data.user && res.data.user.user_metadata) || {};
+      fill('onboarding-empresa', md.empresa || md.organization);
+      fill('onboarding-localizacao', md.localizacao);
+      fill('onboarding-nif', md.nif_bi);
+    }).catch(function () {});
+  } catch (_) {}
+}
+
+
 /** Versão dos termos aceites no acto de criar (fonte única no cliente) */
 var BP_SIGNUP_TERMS_VERSION = '1.0.0';
 /** Dias do plano gratuito — fonte única no cliente (pode ser sobrescrito por window.BP_FREE_TRIAL_DAYS) */
@@ -1671,8 +1928,152 @@ function bpSignupFieldError(fieldId, msg) {
   }
 }
 
+
+/** Copy do hero esquerdo (bp-auth-hero) por passo do criar conta — não usar coluna intermédia. */
+var BP_AUTH_HERO_DEFAULT = {
+  kicker: 'BeautyPro',
+  title: 'Pare de gerir o salão só no papel.',
+  text: 'Agenda, clientes e caixa no mesmo sítio — com controlo do proprietário.',
+  points: null,
+  foot: null
+};
+var BP_AUTH_HERO_SIGNUP = {
+  1: {
+    kicker: 'BeautyPro',
+    title: 'Menos papel. Mais controlo. Decisões com números.',
+    text: 'A BeautyPro junta agenda, clientes e caixa num só sítio — para o proprietário conduzir o salão com clareza.',
+    points: [
+      'Agenda e clientes com histórico útil',
+      'Caixa e vendas com a mesma verdade nos relatórios',
+      'Offline quando a rede falha; sincroniza depois'
+    ],
+    foot: 'À direita, avance quando quiser começar.'
+  },
+  2: {
+    kicker: 'BeautyPro',
+    title: 'Quem cria a conta governa o espaço.',
+    text: 'Esta jornada abre a conta de autoridade da organização. A equipa entra depois, por convite.',
+    points: [
+      'Proprietário cria o espaço e define acessos',
+      'Gerente e operador com permissões certas',
+      'Cada organização vê só o seu salão'
+    ],
+    foot: 'A seguir indica o nome e a localização da empresa.'
+  },
+  3: {
+    kicker: 'BeautyPro',
+    title: 'O nome que a equipa vai reconhecer.',
+    text: 'Empresa e localização identificam o espaço de trabalho. O NIF ou BI pode ficar para depois.',
+    points: [
+      'Nome visível no dia a dia',
+      'Localização para contexto do negócio',
+      'Documento fiscal opcional nesta fase'
+    ],
+    foot: 'Preencha à direita e continue.'
+  },
+  4: {
+    kicker: 'BeautyPro',
+    title: 'O email é a chave da conta.',
+    text: 'Use um email a que tenha acesso real — é para aí que enviamos a confirmação e a recuperação.',
+    points: [
+      'Um email = uma conta de proprietário',
+      'Palavra-passe com pelo menos 8 caracteres'
+    ],
+    foot: 'Confirme os dois campos de palavra-passe à direita.'
+  },
+  5: {
+    kicker: 'BeautyPro',
+    title: 'Regras claras desde o primeiro dia.',
+    text: 'Ao aceitar, regista-se a versão dos termos e a data — transparência para si e para a organização.',
+    points: ['Leia com atenção antes de aceitar', 'Pode voltar e rever os dados'],
+    foot: 'Marque a aceitação à direita para avançar.'
+  },
+  6: {
+    kicker: 'BeautyPro',
+    title: 'Revise antes de criar a conta.',
+    text: 'Confirme empresa, localização e email. Pode alterar qualquer linha sem perder o progresso.',
+    points: ['Altere só o que precisa', 'Depois enviamos um link de confirmação ao email'],
+    foot: 'Quando estiver certo, use Criar conta à direita.'
+  },
+  7: {
+    kicker: 'BeautyPro',
+    title: 'Confirme o email para entrar.',
+    text: 'O passo decisivo é o link na sua caixa de entrada. Só depois inicia sessão e organiza o espaço.',
+    points: [
+      'Abra o email e clique no link',
+      'Inicie sessão com os mesmos dados',
+      'Verifique também spam se não vir a mensagem'
+    ],
+    foot: null
+  }
+};
+var BP_AUTH_HERO_FORGOT = {
+  kicker: 'BeautyPro',
+  title: 'Recuperar o acesso com segurança.',
+  text: 'Indique e confirme o email da conta. Só depois enviamos o link para definir uma nova palavra-passe.',
+  points: [
+    'Use o email com que inicia sessão',
+    'Confirme o endereço antes de enviar',
+    'O link chega apenas a esse email'
+  ],
+  foot: null
+};
+
+function bpAuthApplyHero(pack) {
+  pack = pack || BP_AUTH_HERO_DEFAULT;
+  try {
+    var k = document.getElementById('bp-auth-hero-kicker');
+    var t = document.getElementById('bp-auth-hero-title');
+    var x = document.getElementById('bp-auth-hero-text');
+    var ul = document.getElementById('bp-auth-hero-points');
+    var foot = document.getElementById('bp-auth-hero-foot');
+    if (k) k.textContent = pack.kicker || 'BeautyPro';
+    if (t) t.textContent = pack.title || '';
+    if (x) {
+      x.textContent = pack.text || '';
+      x.hidden = !pack.text;
+    }
+    if (ul) {
+      ul.innerHTML = '';
+      if (pack.points && pack.points.length) {
+        pack.points.forEach(function (line) {
+          var li = document.createElement('li');
+          li.textContent = line;
+          ul.appendChild(li);
+        });
+        ul.hidden = false;
+        ul.removeAttribute('hidden');
+      } else {
+        ul.hidden = true;
+        ul.setAttribute('hidden', '');
+      }
+    }
+    if (foot) {
+      if (pack.foot) {
+        foot.textContent = pack.foot;
+        foot.hidden = false;
+        foot.removeAttribute('hidden');
+      } else {
+        foot.textContent = '';
+        foot.hidden = true;
+        foot.setAttribute('hidden', '');
+      }
+    }
+  } catch (_) {}
+}
+
+function bpAuthHeroForSignupStep(step) {
+  var pack = BP_AUTH_HERO_SIGNUP[step] || BP_AUTH_HERO_SIGNUP[1] || BP_AUTH_HERO_DEFAULT;
+  bpAuthApplyHero(pack);
+}
+
 function bpSignupSetStep(step) {
-  step = Math.max(1, Math.min(__bpSignupMax, step | 0));
+  step = Math.max(1, Math.min(7, step | 0));
+  try {
+    var floor = window.__bpSignupFloor | 0;
+    if (floor >= 6 && step < 6 && step !== 7) step = 6;
+    if (step === 6) window.__bpSignupFloor = 6;
+  } catch (_) {}
   __bpSignupStep = step;
   try { window.__bpSignupStep = step; } catch (_) {}
   var card = document.getElementById('login-signup-card');
@@ -1688,26 +2089,65 @@ function bpSignupSetStep(step) {
     var n = parseInt(v.getAttribute('data-signup-visual'), 10);
     v.hidden = n !== step;
   });
+
+  if (typeof bpAuthHeroForSignupStep === 'function') bpAuthHeroForSignupStep(step);
   card.querySelectorAll('[data-signup-step-ind]').forEach(function (el) {
     var n = parseInt(el.getAttribute('data-signup-step-ind'), 10);
-    el.classList.toggle('is-active', n === step);
-    el.classList.toggle('is-done', n < step);
+    var active = step <= __bpSignupMax && n === step;
+    var done = step > __bpSignupMax ? true : n < step;
+    el.classList.toggle('is-active', active);
+    el.classList.toggle('is-done', done);
+    var node = el.querySelector('.bp-signup-step-node');
+    if (node) {
+      if (active) node.setAttribute('aria-current', 'step');
+      else node.removeAttribute('aria-current');
+    }
   });
 
   var prev = document.getElementById('signup-prev-btn');
   var next = document.getElementById('signup-next-btn');
   var submit = document.getElementById('signup-submit-btn');
-  if (prev) prev.hidden = step <= 1;
-  if (next) next.hidden = step >= __bpSignupMax;
-  if (submit) submit.hidden = step < __bpSignupMax;
+  if (prev) {
+    var showPrev = step > 1 && step < 6 && step <= __bpSignupMax;
+    prev.hidden = !showPrev;
+    if (showPrev) prev.removeAttribute('hidden'); else prev.setAttribute('hidden', '');
+  }
+  if (next) {
+    var showNext = step < __bpSignupMax;
+    next.hidden = !showNext;
+    if (showNext) next.removeAttribute('hidden'); else next.setAttribute('hidden', '');
+  }
+  if (submit) {
+    var showSubmit = step === __bpSignupMax;
+    submit.hidden = !showSubmit;
+    if (showSubmit) submit.removeAttribute('hidden'); else submit.setAttribute('hidden', '');
+  }
+  var stepsNav = card.querySelector('.bp-signup-steps');
+  if (stepsNav) {
+    if (step > __bpSignupMax) { stepsNav.hidden = true; stepsNav.setAttribute('hidden', ''); }
+    else { stepsNav.hidden = false; stepsNav.removeAttribute('hidden'); }
+  }
+  var heading = card.querySelector('.bp-signup-form-heading');
+  if (heading) {
+    if (step > __bpSignupMax) { heading.hidden = true; heading.setAttribute('hidden', ''); }
+    else { heading.hidden = false; heading.removeAttribute('hidden'); }
+  }
+  var footerLine = card.querySelector('.login-footer-line');
+  if (footerLine) footerLine.hidden = step > __bpSignupMax;
 
   var titleEl = document.getElementById('signup-step-title');
-  var lead = document.getElementById('signup-wizard-lead');
   if (titleEl) titleEl.textContent = bpAuthT('t' + step);
-  if (lead) lead.textContent = bpAuthT('l' + step);
+  var lead = document.getElementById('signup-wizard-lead');
+  if (lead) {
+    lead.textContent = '';
+    lead.hidden = true;
+    lead.setAttribute('hidden', '');
+  }
   var stepLabel = document.getElementById('signup-step-label');
   if (stepLabel) {
-    stepLabel.textContent = bpAuthT('step_of', { n: step, max: __bpSignupMax, name: bpAuthT('s' + step) });
+    stepLabel.textContent = '';
+    stepLabel.hidden = true;
+    stepLabel.setAttribute('hidden', '');
   }
   var nextLab = document.getElementById('signup-next-btn');
   if (nextLab && step < __bpSignupMax) nextLab.textContent = bpAuthT('continue');
@@ -1917,38 +2357,15 @@ function bpPlanModalHide() {
 }
 
 function bpPlanModalShow(opts) {
+  /* Deprecated no fluxo: usar passo 7 do wizard (email). Mantido só por compatibilidade. */
   opts = opts || {};
-  var m = document.getElementById('bp-plan-modal');
-  if (!m) return false;
-  var days = bpGetFreeTrialDays();
-  var daysEl = document.getElementById('bp-plan-days');
-  if (daysEl) daysEl.textContent = String(days);
-  var lead = document.getElementById('bp-plan-lead');
-  if (lead) {
-    lead.textContent = opts.lead || 'A sua conta foi criada.';
+  try { if (typeof bpPlanModalHide === 'function') bpPlanModalHide(); } catch (_) {}
+  var em = (opts && opts.email) || window.__bpSignupPendingEmail || '';
+  if (typeof bpSignupShowPostEmail === 'function') {
+    bpSignupShowPostEmail(em);
+    return true;
   }
-  var body = document.getElementById('bp-plan-body');
-  if (body) {
-    var txt = bpAuthT('plan_body', { days: days });
-    body.textContent = '';
-    body.appendChild(document.createTextNode(txt));
-  }
-  var title = document.getElementById('bp-plan-title');
-  if (title) title.textContent = bpAuthT('plan_title');
-  var cont = document.getElementById('bp-plan-continue');
-  if (cont) cont.textContent = bpAuthT('plan_continue');
-  var view = document.getElementById('bp-plan-view');
-  if (view) view.textContent = bpAuthT('plan_view');
-  var note = document.getElementById('bp-plan-note');
-  if (note) note.textContent = bpAuthT('plan_note');
-  m.hidden = false;
-  m.removeAttribute('hidden');
-  m.setAttribute('aria-hidden', 'false');
-  try {
-    var btn = document.getElementById('bp-plan-continue');
-    if (btn) btn.focus();
-  } catch (_) {}
-  return true;
+  return false;
 }
 
 function bpPlanModalGoLogin(email, msg) {
@@ -1968,6 +2385,191 @@ function bpPlanModalGoLogin(email, msg) {
       }
     }
   } catch (_) {}
+}
+
+
+
+
+function bpAuthClassifyError(err) {
+  var raw = '';
+  var status = 0;
+  var code = '';
+  try {
+    if (!err) return { kind: 'unknown', raw: '', msg: '' };
+    raw = String(err.message || err.error_description || err.msg || '');
+    status = err.status || err.statusCode || 0;
+    code = String(err.code || err.error || '');
+  } catch (_) {}
+  var low = (raw + ' ' + code).toLowerCase();
+  if (
+    status === 429 ||
+    /over_email_send_rate_limit|email_rate_limit|rate_limit|ratelimit|too many requests|too_many_requests/i.test(low)
+  ) {
+    return {
+      kind: 'rate_limit',
+      raw: raw,
+      msg: 'Estamos com problemas no envio. Tente mais tarde. Se já criou a conta, confirme o email ou inicie sessão.'
+    };
+  }
+  if (/already|registered|exists|user already|email_exists|identity_already/i.test(low)) {
+    return {
+      kind: 'email_exists',
+      raw: raw,
+      msg: (typeof bpAuthT === 'function' ? bpAuthT('err_exists') : 'Este email já tem conta BeautyPro.')
+    };
+  }
+  if (/password/i.test(low) && /weak|least|character|short|pwned/i.test(low)) {
+    return { kind: 'weak_password', raw: raw, msg: 'Palavra-passe rejeitada. Use pelo menos 8 caracteres.' };
+  }
+  if (/email/i.test(low) && /invalid|malformed|format/i.test(low)) {
+    return { kind: 'invalid_email', raw: raw, msg: (typeof bpAuthT === 'function' ? bpAuthT('err_email') : 'Email inválido.') };
+  }
+  if (/network|fetch failed|failed to fetch|offline|timeout|timed out/i.test(low)) {
+    return { kind: 'network', raw: raw, msg: 'Sem ligação estável ao servidor. Verifique a internet e tente de novo.' };
+  }
+  if (/signup.?disabled|signups.?not.?allowed|email.?provider.?disabled/i.test(low)) {
+    return { kind: 'signup_disabled', raw: raw, msg: 'Criação de contas temporariamente indisponível. Tente mais tarde.' };
+  }
+  return {
+    kind: 'unknown',
+    raw: raw,
+    msg: (typeof bpAuthT === 'function' ? bpAuthT('err_server') : 'Não foi possível concluir. Tente de novo.')
+  };
+}
+
+function bpSignupShowPostEmail(email) {
+  email = (email || window.__bpSignupPendingEmail || '').trim();
+  window.__bpSignupPendingEmail = email;
+  try {
+    var el = document.getElementById('signup-post-email');
+    if (el) el.textContent = email || 'o endereço indicado';
+  } catch (_) {}
+  try { if (typeof bpPlanModalHide === 'function') bpPlanModalHide(); } catch (_) {}
+  /* Trava o painel em passo 7 para bpShowAuthPanel não restaurar rascunho (1–6) */
+  window.__bpSignupLockStep = 7;
+  try {
+    if (typeof bpShowAuthPanel === 'function') bpShowAuthPanel('signup');
+    if (typeof bpSignupSetStep === 'function') bpSignupSetStep(7);
+  } finally {
+    /* mantém lock enquanto estiver no passo 7; limpa ao ir para login */
+  }
+}
+
+
+function bpSignupStayOnSummary(fieldId, message) {
+  try { window.__bpSignupFloor = 6; } catch (_) {}
+  if (typeof bpSignupSetStep === 'function') bpSignupSetStep(6);
+  if (message) { try { bpSignupShowError(message); } catch (_) {} }
+  if (fieldId) {
+    try {
+      if (fieldId === 'signup-password') {
+        try { bpSignupFieldError('signup-password', message || ''); } catch (_) {}
+        try { bpSignupFieldError('signup-password2', message || ''); } catch (_) {}
+      } else {
+        bpSignupFieldError(fieldId, message || '');
+      }
+    } catch (_) {}
+    try {
+      var row = document.querySelector('.bp-signup-sum-row[data-sum-field="' + fieldId + '"]');
+      if (row && typeof bpSignupOpenInlineEdit === 'function') bpSignupOpenInlineEdit(row);
+    } catch (_) {}
+  }
+}
+
+function bpSignupCloseInlineEdits() {
+  document.querySelectorAll('.bp-signup-sum-row').forEach(function (row) {
+    var view = row.querySelector('.bp-signup-sum-view');
+    var edit = row.querySelector('.bp-signup-sum-edit');
+    var alter = row.querySelector('.bp-signup-alter');
+    if (view) { view.hidden = false; view.removeAttribute('hidden'); }
+    if (edit) { edit.hidden = true; edit.setAttribute('hidden', ''); }
+    if (alter) { alter.hidden = false; alter.removeAttribute('hidden'); }
+  });
+}
+
+function bpSignupOpenInlineEdit(row) {
+  if (!row) return;
+  bpSignupCloseInlineEdits();
+  var fieldId = row.getAttribute('data-sum-field');
+  var view = row.querySelector('.bp-signup-sum-view');
+  var edit = row.querySelector('.bp-signup-sum-edit');
+  var alter = row.querySelector('.bp-signup-alter');
+  if (!edit) return;
+  if (view) { view.hidden = true; view.setAttribute('hidden', ''); }
+  if (alter) { alter.hidden = true; alter.setAttribute('hidden', ''); }
+  edit.hidden = false;
+  edit.removeAttribute('hidden');
+  if (fieldId === 'signup-terms') {
+    var srcCk = document.getElementById('signup-terms');
+    var ck = edit.querySelector('.bp-signup-inline-terms-ck');
+    if (ck && srcCk) ck.checked = !!srcCk.checked;
+  } else if (fieldId === 'signup-password') {
+    var p1 = document.getElementById('signup-inline-password') || edit.querySelectorAll('.bp-signup-inline-input')[0];
+    var p2 = document.getElementById('signup-inline-password2') || edit.querySelectorAll('.bp-signup-inline-input')[1];
+    if (p1) p1.value = '';
+    if (p2) p2.value = '';
+    try { if (p1) p1.focus(); } catch (_) {}
+  } else {
+    var src = document.getElementById(fieldId);
+    var inp = edit.querySelector('.bp-signup-inline-input');
+    if (inp && src) {
+      inp.value = src.value || '';
+      try { inp.focus(); inp.select(); } catch (_) {}
+    }
+  }
+}
+
+
+function bpSignupConfirmInlineEdit(row) {
+  if (!row) return;
+  var fieldId = row.getAttribute('data-sum-field');
+  if (fieldId === 'signup-terms') {
+    var ck = row.querySelector('.bp-signup-inline-terms-ck');
+    var srcCk = document.getElementById('signup-terms');
+    if (srcCk && ck) srcCk.checked = !!ck.checked;
+  } else if (fieldId === 'signup-password') {
+    var p1el = document.getElementById('signup-inline-password') || row.querySelectorAll('.bp-signup-inline-input')[0];
+    var p2el = document.getElementById('signup-inline-password2') || row.querySelectorAll('.bp-signup-inline-input')[1];
+    var p1 = p1el ? String(p1el.value || '') : '';
+    var p2 = p2el ? String(p2el.value || '') : '';
+    if (p1.length < 8) {
+      if (typeof bpSignupShowError === 'function') bpSignupShowError('A palavra-passe deve ter pelo menos 8 caracteres.');
+      return;
+    }
+    if (p1 !== p2) {
+      if (typeof bpSignupShowError === 'function') bpSignupShowError('As palavras-passe não coincidem.');
+      return;
+    }
+    var src1 = document.getElementById('signup-password');
+    var src2 = document.getElementById('signup-password2');
+    if (src1) src1.value = p1;
+    if (src2) src2.value = p2;
+    var dd = document.getElementById('signup-sum-password');
+    if (dd) dd.textContent = '••••••••';
+  } else {
+    var inp = row.querySelector('.bp-signup-inline-input');
+    var src = document.getElementById(fieldId);
+    if (!inp || !src) return;
+    var val = String(inp.value || '').trim();
+    if (fieldId === 'signup-empresa' && val.length < 2) {
+      if (typeof bpSignupShowError === 'function') bpSignupShowError('Indique o nome da empresa.');
+      return;
+    }
+    if (fieldId === 'signup-localizacao' && val.length < 2) {
+      if (typeof bpSignupShowError === 'function') bpSignupShowError('Indique a localização.');
+      return;
+    }
+    if (fieldId === 'signup-email' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(val)) {
+      if (typeof bpSignupShowError === 'function') bpSignupShowError('Indique um email válido.');
+      return;
+    }
+    src.value = val;
+  }
+  if (typeof bpSignupShowError === 'function') bpSignupShowError('');
+  bpSignupCloseInlineEdits();
+  if (typeof bpSignupSetStep === 'function') bpSignupSetStep(6);
+  if (typeof bpSignupSaveDraft === 'function') bpSignupSaveDraft();
+  if (typeof bpSignupSyncCta === 'function') bpSignupSyncCta();
 }
 
 
@@ -2061,10 +2663,36 @@ function bpPlanModalGoLogin(email, msg) {
       if (btn.dataset.bpBound) return;
       btn.dataset.bpBound = '1';
       btn.addEventListener('click', function () {
-        var st = parseInt(btn.getAttribute('data-goto-step'), 10);
-        if (st >= 1 && st <= 6 && typeof bpSignupSetStep === 'function') bpSignupSetStep(st);
+        bpSignupOpenInlineEdit(btn.closest('.bp-signup-sum-row'));
       });
     });
+    document.querySelectorAll('.bp-signup-confirm').forEach(function (btn) {
+      if (btn.dataset.bpBound) return;
+      btn.dataset.bpBound = '1';
+      btn.addEventListener('click', function () {
+        bpSignupConfirmInlineEdit(btn.closest('.bp-signup-sum-row'));
+      });
+    });
+    var postLogin = document.getElementById('signup-post-login');
+    if (postLogin && !postLogin.dataset.bpBound) {
+      postLogin.dataset.bpBound = '1';
+      postLogin.addEventListener('click', function () {
+        var em = window.__bpSignupPendingEmail || '';
+        var msg = 'Se já validou o email, inicie sessão. Caso contrário, abra o link enviado à sua caixa de entrada.';
+        if (typeof bpPlanModalGoLogin === 'function') bpPlanModalGoLogin(em, msg);
+        else if (typeof bpShowAuthPanel === 'function') bpShowAuthPanel('login');
+      });
+    }
+    var postHint = document.getElementById('signup-post-resend-hint');
+    if (postHint && !postHint.dataset.bpBound) {
+      postHint.dataset.bpBound = '1';
+      postHint.addEventListener('click', function () {
+        var note = document.getElementById('signup-post-note');
+        if (note) note.textContent = 'Verifique spam e promoções. Sem clicar no link do email não é possível iniciar sessão nem avançar para o plano.';
+        var banner = document.querySelector('.bp-signup-info-banner--email');
+        if (banner) banner.innerHTML = '<p>Valide primeiro o email.</p><p>Só depois de clicar no link poderá entrar e organizar o salão.</p>';
+      });
+    }
     try {
       if (window.bpAuthI18n) {
         if (typeof window.bpAuthI18n.buildSelector === 'function') {
@@ -2086,6 +2714,8 @@ function bpPlanModalGoLogin(email, msg) {
     if (prevBtn && !prevBtn.dataset.bpBound) {
       prevBtn.dataset.bpBound = '1';
       prevBtn.addEventListener('click', function () {
+        if ((__bpSignupStep | 0) >= 6) return;
+        try { if ((window.__bpSignupFloor | 0) >= 6) return; } catch (_) {}
         if (typeof bpSignupSetStep === 'function') bpSignupSetStep(__bpSignupStep - 1);
       });
     }
@@ -2102,13 +2732,28 @@ function bpPlanModalGoLogin(email, msg) {
     if (submit && !submit.dataset.bpBound) {
       submit.dataset.bpBound = '1';
       submit.addEventListener('click', async function () {
+        if (window.__bpSignupBusy) return;
         bpSignupShowError('');
         bpSignupShowSuccess('');
         if (typeof bpSignupValidateStep === 'function') {
           if (!bpSignupValidateStep(3) || !bpSignupValidateStep(4) || !bpSignupValidateStep(5)) {
-            if (!bpSignupValidateStep(3)) bpSignupSetStep(3);
-            else if (!bpSignupValidateStep(4)) bpSignupSetStep(4);
-            else bpSignupSetStep(5);
+            if (!bpSignupValidateStep(3)) {
+              var empX = ((document.getElementById('signup-empresa') && document.getElementById('signup-empresa').value) || '').trim();
+              var locX = ((document.getElementById('signup-localizacao') && document.getElementById('signup-localizacao').value) || '').trim();
+              if (!empX) bpSignupStayOnSummary('signup-empresa', 'Indique o nome da empresa.');
+              else if (!locX) bpSignupStayOnSummary('signup-localizacao', 'Indique a localização da empresa.');
+              else bpSignupStayOnSummary('signup-empresa', 'Há dados da empresa em conflito. Corrija no resumo.');
+            } else if (!bpSignupValidateStep(4)) {
+              var emX = ((document.getElementById('signup-email') && document.getElementById('signup-email').value) || '').trim();
+              var p1X = (document.getElementById('signup-password') && document.getElementById('signup-password').value) || '';
+              var p2X = (document.getElementById('signup-password2') && document.getElementById('signup-password2').value) || '';
+              if (!emX) bpSignupStayOnSummary('signup-email', 'Indique um email válido.');
+              else if (p1X.length < 8) bpSignupStayOnSummary('signup-password', 'A palavra-passe deve ter pelo menos 8 caracteres.');
+              else if (p1X !== p2X) bpSignupStayOnSummary('signup-password', 'As palavras-passe não coincidem.');
+              else bpSignupStayOnSummary('signup-email', 'Há dados da conta em conflito. Corrija no resumo.');
+            } else {
+              bpSignupStayOnSummary('signup-terms', 'É necessário aceitar os termos para criar a conta.');
+            }
             return;
           }
         }
@@ -2146,6 +2791,12 @@ function bpPlanModalGoLogin(email, msg) {
           bpSignupShowError('É necessária ligação à internet para criar a conta.');
           return;
         }
+        var locCheck = ((document.getElementById('signup-localizacao') && document.getElementById('signup-localizacao').value) || '').trim();
+        if (!locCheck || locCheck.length < 2) {
+          bpSignupStayOnSummary('signup-localizacao', typeof bpAuthT === 'function' ? bpAuthT('err_loc') : 'Indique a localização da empresa.');
+          return;
+        }
+        window.__bpSignupBusy = true;
         if (typeof setButtonLoading === 'function') setButtonLoading(submit, true);
         else submit.disabled = true;
         try {
@@ -2172,65 +2823,79 @@ function bpPlanModalGoLogin(email, msg) {
           if (res && res.error) throw res.error;
           var session = res.data && res.data.session;
           var user = res.data && res.data.user;
+          if (user && Array.isArray(user.identities) && user.identities.length === 0) {
+            bpSignupStayOnSummary('signup-email', (typeof bpAuthT === 'function' ? bpAuthT('err_exists') : 'Este email já tem conta BeautyPro.') + ' Altere o email neste ecrã ou inicie sessão.');
+            return;
+          }
+          if (!user && !session) {
+            bpSignupShowError(typeof bpAuthT === 'function' ? bpAuthT('err_server') : 'Não foi possível criar a conta.');
+            return;
+          }
           /* Confirmação de email activa: session null até clicar no link */
           if (!session && user) {
+            if (typeof bpSavePendingOrg === 'function') {
+              bpSavePendingOrg({
+                empresa: empresa,
+                localizacao: ((document.getElementById('signup-localizacao') && document.getElementById('signup-localizacao').value) || '').trim(),
+                nif_bi: nif || '',
+                email: email
+              });
+            }
             if (typeof bpSignupClearDraft === 'function') bpSignupClearDraft();
             window.__bpSignupPendingEmail = email;
-            window.__bpSignupPendingMsg = 'Confirme o email (link na caixa de entrada) e depois inicie sessão.';
-            if (typeof bpPlanModalShow === 'function') {
-              bpPlanModalShow({ lead: 'Conta criada. Confirme o email quando estiver pronto.' });
-            } else {
-              bpPlanModalGoLogin(email, window.__bpSignupPendingMsg);
-            }
+            window.__bpSignupPendingMsg = 'Valide o email pelo link recebido e depois inicie sessão.';
+            if (typeof bpSignupShowPostEmail === 'function') bpSignupShowPostEmail(email);
+            else if (typeof bpPlanModalGoLogin === 'function') bpPlanModalGoLogin(email, window.__bpSignupPendingMsg);
             return;
           }
           if (session && user) {
+            if (typeof bpSavePendingOrg === 'function') {
+              bpSavePendingOrg({
+                empresa: empresa,
+                localizacao: ((document.getElementById('signup-localizacao') && document.getElementById('signup-localizacao').value) || '').trim(),
+                nif_bi: nif || '',
+                email: email
+              });
+            }
             if (typeof bpSignupClearDraft === 'function') bpSignupClearDraft();
             try {
               await supabaseClient.auth.signOut({ scope: 'local' });
             } catch (_) {}
             window.__bpSignupPendingEmail = email;
-            window.__bpSignupPendingMsg = 'Inicie sessão para configurar a organização.';
-            if (typeof bpPlanModalShow === 'function') {
-              bpPlanModalShow({ lead: 'A sua conta foi criada.' });
-            } else {
-              bpPlanModalGoLogin(email, window.__bpSignupPendingMsg);
-            }
+            window.__bpSignupPendingMsg = 'Valide o email (se pedido) e inicie sessão para organizar o salão.';
+            if (typeof bpSignupShowPostEmail === 'function') bpSignupShowPostEmail(email);
+            else if (typeof bpPlanModalGoLogin === 'function') bpPlanModalGoLogin(email, window.__bpSignupPendingMsg);
             return;
           }
           window.__bpSignupPendingEmail = email;
-          window.__bpSignupPendingMsg = 'Pedido registado. Verifique o email ou tente iniciar sessão.';
-          if (typeof bpPlanModalShow === 'function') {
-            bpPlanModalShow({ lead: 'Pedido registado.' });
-          } else if (typeof bpShowAuthPanel === 'function') {
-            bpShowAuthPanel('login');
-          }
+          if (typeof bpSignupShowPostEmail === 'function') bpSignupShowPostEmail(email);
+          else if (typeof bpShowAuthPanel === 'function') bpShowAuthPanel('login');
         } catch (err) {
-          var raw = err && err.message ? String(err.message) : '';
-          var msg = bpAuthT('err_server');
-          if (/already|registered|exists|User already/i.test(raw)) {
-            msg = bpAuthT('err_exists');
-            bpSignupSetStep(4);
-            bpSignupFieldError('signup-email', 'Este email já tem conta.');
-          } else if (/password/i.test(raw) && /weak|least|character/i.test(raw)) {
-            msg = 'Palavra-passe rejeitada pelo servidor. Use pelo menos 8 caracteres.';
-            bpSignupSetStep(4);
-            bpSignupFieldError('signup-password', 'Palavra-passe demasiado fraca.');
-          } else if (/rate|limit|too many/i.test(raw)) {
-            msg = 'Demasiadas tentativas. Aguarde um momento e tente de novo.';
-          } else if (/email/i.test(raw) && /invalid/i.test(raw)) {
-            msg = bpAuthT('err_email');
-            bpSignupSetStep(4);
-            bpSignupFieldError('signup-email', bpAuthT('err_email'));
-          } else if (/network|fetch|Failed to fetch|timeout/i.test(raw)) {
-            msg = bpAuthT('err_network');
-          } else if (/confirm|verify/i.test(raw)) {
-            msg = 'Conta criada, mas é necessário confirmar o email antes de entrar.';
+          var classified = typeof bpAuthClassifyError === 'function'
+            ? bpAuthClassifyError(err)
+            : { kind: 'unknown', msg: (typeof bpAuthT === 'function' ? bpAuthT('err_server') : 'Erro'), raw: String(err && err.message || '') };
+          var msg = classified.msg;
+          try {
+            if (typeof console !== 'undefined' && console.info) {
+              console.info('[BeautyPro signup]', classified.kind, classified.raw || '');
+            }
+          } catch (_) {}
+          if (classified.kind === 'email_exists') {
+            bpSignupStayOnSummary('signup-email', (msg || 'Este email já está registado.') + ' Altere o email neste ecrã ou inicie sessão.');
+          } else if (classified.kind === 'weak_password') {
+            bpSignupStayOnSummary('signup-password', (msg || 'Palavra-passe demasiado fraca.') + ' Altere a palavra-passe neste ecrã.');
+          } else if (classified.kind === 'invalid_email') {
+            bpSignupStayOnSummary('signup-email', (msg || 'Email inválido.') + ' Corrija o email neste ecrã.');
+          } else if (classified.kind === 'rate_limit') {
+            bpSignupShowError(classified.msg || msg);
+          } else {
+            bpSignupShowError(msg || 'Não foi possível criar a conta. Corrija os dados neste ecrã e tente de novo.');
           }
-          bpSignupShowError(msg);
         } finally {
+          window.__bpSignupBusy = false;
           if (typeof setButtonLoading === 'function') setButtonLoading(submit, false);
           else submit.disabled = false;
+          if (typeof bpSignupSyncCta === 'function') bpSignupSyncCta();
         }
       });
     }
@@ -2243,19 +2908,36 @@ function bpPlanModalGoLogin(email, msg) {
 if (typeof window !== 'undefined') {
   window.bpShowAuthPanel = bpShowAuthPanel;
   window.bpPlanModalShow = bpPlanModalShow;
+  window.bpSignupShowPostEmail = bpSignupShowPostEmail;
+  window.bpSignupStayOnSummary = bpSignupStayOnSummary;
+  window.bpAuthApplyHero = bpAuthApplyHero;
+  window.bpAuthHeroForSignupStep = bpAuthHeroForSignupStep;
   window.bpGetFreeTrialDays = bpGetFreeTrialDays;
   window.bpShowRecoveryPanel = bpShowRecoveryPanel;
 }
 
 
 /** F5 — chama Edge provision-empresa (JWT do utilizador; service role só no servidor). */
-async function bpProvisionEmpresa(empresa, nifBi) {
+async function bpProvisionEmpresa(empresa, nifBi, localizacao) {
   empresa = (empresa || '').trim();
   nifBi = (nifBi || '').trim() || null;
+  localizacao = (localizacao || '').trim() || null;
   if (!empresa) throw new Error('Indique o nome da empresa ou organização.');
   var sessRes = await supabaseClient.auth.getSession();
   var session = sessRes && sessRes.data && sessRes.data.session;
   if (!session || !session.access_token) throw new Error('Sessão inválida. Inicie sessão novamente.');
+  /* Um utilizador = um profile = um salão (owner). Não criar segundo espaço se já existe profile. */
+  try {
+    var uid = session.user && session.user.id;
+    if (uid) {
+      var existing = await supabaseClient.from('profiles').select('id,salao_id').eq('user_id', uid).maybeSingle();
+      if (existing && existing.data && existing.data.salao_id) {
+        throw new Error('Esta conta já está ligada a uma organização. Inicie sessão em vez de criar outra.');
+      }
+    }
+  } catch (ex) {
+    if (ex && /já está ligada/.test(String(ex.message || ''))) throw ex;
+  }
   var url =
     (typeof PROVISION_EDGE_URL !== 'undefined' && PROVISION_EDGE_URL) ||
     (typeof SUPABASE_URL !== 'undefined' ? SUPABASE_URL + '/functions/v1/provision-empresa' : '');
@@ -2267,7 +2949,7 @@ async function bpProvisionEmpresa(empresa, nifBi) {
       Authorization: 'Bearer ' + session.access_token,
       apikey: typeof SUPABASE_ANON_KEY !== 'undefined' ? SUPABASE_ANON_KEY : ''
     },
-    body: JSON.stringify({ empresa: empresa, nif_bi: nifBi })
+    body: JSON.stringify({ empresa: empresa, nif_bi: nifBi, localizacao: localizacao })
   });
   var body = null;
   try {
@@ -2307,8 +2989,19 @@ async function bpProvisionEmpresa(empresa, nifBi) {
       submit.dataset.bpBound = '1';
       submit.addEventListener('click', async function () {
         showErr('');
-        var empresa = (document.getElementById('onboarding-empresa') && document.getElementById('onboarding-empresa').value) || '';
-        var nif = (document.getElementById('onboarding-nif') && document.getElementById('onboarding-nif').value) || '';
+        var empresa = ((document.getElementById('onboarding-empresa') && document.getElementById('onboarding-empresa').value) || '').trim();
+        var localizacao = ((document.getElementById('onboarding-localizacao') && document.getElementById('onboarding-localizacao').value) || '').trim();
+        var nif = ((document.getElementById('onboarding-nif') && document.getElementById('onboarding-nif').value) || '').trim();
+        if (!empresa) {
+          showErr('Indique o nome da empresa ou organização.');
+          try { document.getElementById('onboarding-empresa').focus(); } catch (_) {}
+          return;
+        }
+        if (!localizacao || localizacao.length < 2) {
+          showErr('Indique a localização da empresa.');
+          try { document.getElementById('onboarding-localizacao').focus(); } catch (_) {}
+          return;
+        }
         if (!navigator.onLine) {
           showErr('É necessária ligação à internet para criar o espaço de trabalho.');
           return;
@@ -2316,7 +3009,8 @@ async function bpProvisionEmpresa(empresa, nifBi) {
         if (typeof setButtonLoading === 'function') setButtonLoading(submit, true);
         else submit.disabled = true;
         try {
-          var result = await bpProvisionEmpresa(empresa, nif);
+          var result = await bpProvisionEmpresa(empresa, nif, localizacao);
+          if (typeof bpClearPendingOrg === 'function') bpClearPendingOrg();
           if (typeof toast === 'function') toast('Organização criada.', 'success');
           var sess = await supabaseClient.auth.getSession();
           var session = sess && sess.data && sess.data.session;
@@ -2353,6 +3047,10 @@ async function bpProvisionEmpresa(empresa, nifBi) {
 
 if (typeof window !== 'undefined') {
   window.bpProvisionEmpresa = bpProvisionEmpresa;
+  window.bpSavePendingOrg = bpSavePendingOrg;
+  window.bpLoadPendingOrg = bpLoadPendingOrg;
+  window.bpClearPendingOrg = bpClearPendingOrg;
+
   window.bpSignupSetStep = bpSignupSetStep;
   window.bpShowAuthPanel = bpShowAuthPanel;
 }

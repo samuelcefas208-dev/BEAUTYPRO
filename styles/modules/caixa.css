@@ -498,3 +498,122 @@
   font-size: 0.8125rem !important;
   font-weight: 500 !important;
 }
+
+/* ===== Caixa painéis (área de conteúdo — NÃO cobre a sidebar) =====
+   Desktop: coluna direita (main), alinhado a Acessos.
+   Mobile: ecrã útil por cima da bottom-nav. */
+.modal-overlay.bp-caixa-fs {
+  align-items: stretch;
+  justify-content: stretch;
+  background: var(--bp-bg, #F8F7F4);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  z-index: 2100;
+  /* mobile: não esconder a bottom-nav por completo — painel acima */
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+.modal-overlay.bp-caixa-fs.bp-caixa-fs--stack {
+  z-index: 2400;
+}
+@media (min-width: 1024px) {
+  /* Sidebar do shell = 232px (desktop-responsive.css) */
+  .modal-overlay.bp-caixa-fs {
+    left: 232px;
+    /* app-container centrado: aproximação segura no viewport */
+    width: auto;
+  }
+  .app-container.bp-sidebar-collapsed ~ * .modal-overlay.bp-caixa-fs,
+  body:has(.app-container.bp-sidebar-collapsed) .modal-overlay.bp-caixa-fs {
+    left: 72px;
+  }
+}
+.modal-overlay.bp-caixa-fs .modal-sheet.bp-caixa-fs-sheet {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  border-radius: 0;
+  box-shadow: none;
+  animation: none;
+  padding: 12px 20px calc(20px + env(safe-area-inset-bottom, 12px));
+  background: var(--bp-surface, #fff);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  /* sem “modal a flutuar” — painel de conteúdo */
+  margin: 0;
+}
+.modal-overlay.bp-caixa-fs .handle {
+  display: none;
+}
+.bp-caixa-fs-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 20px;
+  padding-top: 4px;
+}
+.bp-caixa-fs-back {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--bp-border, rgba(31, 41, 55, 0.14));
+  border-radius: 10px;
+  background: var(--bp-surface, #fff);
+  color: var(--bp-text, #1f2937);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.bp-caixa-fs-back:hover {
+  background: var(--bp-bg, #F8F7F4);
+}
+.bp-caixa-fs-titles {
+  flex: 1;
+  min-width: 0;
+}
+.bp-caixa-fs-title.modal-title {
+  margin-bottom: 4px;
+  font-size: 1.25rem;
+}
+.bp-caixa-fs-sub {
+  margin: 0;
+  color: var(--text-secondary, #6b7280);
+  font-size: 0.875rem;
+  line-height: 1.35;
+}
+.bp-caixa-fs-actions {
+  margin-top: auto;
+  padding-top: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.bp-caixa-fs-actions .btn {
+  flex: 1 1 100%;
+  width: 100%;
+  max-width: 100%;
+}
+.bp-caixa-fs-actions .btn:only-child {
+  flex: 1 1 100%;
+  width: 100%;
+}
+.bp-caixa-fs-actions .btn-primary,
+.bp-caixa-fs-actions .btn-danger {
+  flex: 1 1 100%;
+  width: 100%;
+}
+/* Fecho: imprimir + fechar lado a lado */
+.bp-fecho-actions.bp-caixa-fs-actions .btn {
+  flex: 1 1 40%;
+  width: auto;
+}
+.bp-fecho-actions.bp-caixa-fs-actions .btn-primary {
+  flex: 1.2 1 45%;
+}

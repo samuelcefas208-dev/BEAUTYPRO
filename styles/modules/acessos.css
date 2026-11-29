@@ -238,3 +238,145 @@ body.bp-acessos-open .fab-venda {
   border: none !important;
   box-shadow: none !important;
 }
+
+
+/* ETAPA 1 — Cancelamentos (governação) */
+.bp-acessos-rules {
+  margin: 0.35rem 0 1rem;
+  padding-left: 1.1rem;
+  color: var(--bp-text, #1f2937);
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+.bp-acessos-rules li {
+  margin-bottom: 0.35rem;
+}
+.bp-acessos-row-static {
+  cursor: default;
+  pointer-events: none;
+}
+.bp-acessos-cancel-list {
+  margin-top: 0.25rem;
+}
+
+
+/* Etapa 3 — convite por etapas + auditoria */
+.bp-inv-wizard .bp-inv-progress {
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+.bp-inv-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0.55rem 0;
+  font-size: 0.9rem;
+  line-height: 1.35;
+  color: var(--bp-text, #1f2937);
+}
+.bp-inv-check input {
+  margin-top: 0.2rem;
+}
+.bp-inv-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1.1rem;
+  flex-wrap: wrap;
+}
+.bp-inv-actions .btn {
+  flex: 1;
+  min-width: 7rem;
+}
+.bp-inv-summary {
+  margin: 0.5rem 0 0.75rem;
+}
+#bp-inv-banner[data-kind="error"] {
+  color: #991b1b;
+}
+#bp-inv-banner[data-kind="ok"] {
+  color: #166534;
+}
+.bp-acessos-audit {
+  list-style: none;
+  margin: 0.35rem 0 1rem;
+  padding: 0;
+  max-height: 14rem;
+  overflow: auto;
+}
+.bp-acessos-audit li {
+  padding: 0.45rem 0;
+  border-bottom: 1px solid var(--bp-border-soft, rgba(31,41,55,.08));
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+.bp-acessos-audit-when {
+  display: block;
+  color: var(--text-secondary, #6b7280);
+  font-size: 0.75rem;
+}
+
+
+/* —— Wizard convite: progresso tipo criar conta —— */
+.bp-inv-steps {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+}
+.bp-inv-step-item {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  position: relative;
+}
+.bp-inv-step-node {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 1px solid var(--bp-border, rgba(31, 41, 55, 0.14));
+  background: var(--bp-surface, #fff);
+  color: var(--text-secondary, #6b7280);
+  font-size: 0.75rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-sans, Inter, system-ui, sans-serif);
+}
+.bp-inv-step-item.is-active .bp-inv-step-node {
+  border-color: var(--gold, #B7791F);
+  color: var(--gold-dark, #8a5a12);
+  background: rgba(183, 121, 31, 0.08);
+}
+.bp-inv-step-item.is-done .bp-inv-step-node {
+  border-color: var(--gold, #B7791F);
+  background: var(--gold, #B7791F);
+  color: #fff;
+}
+.bp-inv-step-label {
+  margin: 0 0 14px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-secondary, #6b7280);
+  letter-spacing: 0.02em;
+}
+.bp-inv-summary-edit .bp-inv-readonly {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bp-bg, #F8F7F4);
+  border: 1px solid var(--bp-border-soft, rgba(31, 41, 55, 0.08));
+  font-size: 0.9rem;
+  color: var(--bp-text, #1f2937);
+}
+.bp-inv-wizard .bp-acessos-status[data-kind="error"] {
+  color: #b91c1c;
+  background: rgba(185, 28, 28, 0.06);
+  border: 1px solid rgba(185, 28, 28, 0.18);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+}

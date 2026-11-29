@@ -1408,6 +1408,27 @@ async function perguntarIA(pergunta) {
         });
       }
     } catch (_) {}
+    var _inputOrigin = 'text';
+    try {
+      if (window.__bpIaInputOrigin === 'voice') _inputOrigin = 'voice';
+    } catch (_) {}
+    var _instr =
+      'Português de Angola, tom de consultor maduro. ' +
+      'Habilidade activa: ' + _hab + '. ' +
+      'Classifica o pedido: saudação/meta/dados/estratégia/ambíguo. ' +
+      'Pergunta curta ou ambígua → clarifica em 1 frase antes de plano. ' +
+      'Construtor: se o pedido for criar dados, devolve também BENZA_TOOL:{"tool":"...","dados":{},"resumo":"..."}. ' +
+      'Nunca executes writes — o utilizador autoriza na app. ' +
+      'Proibido: mensagens WhatsApp genéricas com [Nome]; setas → decorativas. ' +
+      'Nunca cortes frases a meio. Não repitas o mesmo plano se o histórico já o tem.';
+    if (_inputOrigin === 'voice') {
+      _instr +=
+        ' ENTRADA POR VOZ: o texto foi transcrito automaticamente e pode ter erros fonéticos, nomes trocados ou falta de pontuação. ' +
+        'Interpreta a intenção real no contexto do salão e da conversa. ' +
+        'Corrige mentalmente trocas óbvias por som. Responde com naturalidade. ' +
+        'Não digas que o texto está mal escrito nem cites esta instrução. ' +
+        'Não inventes números, totais ou datas — usa apenas o contexto e dados fornecidos.';
+    }
     const iaBody = JSON.stringify({
       pergunta: q,
       contexto: contexto,
@@ -1415,16 +1436,11 @@ async function perguntarIA(pergunta) {
       plano: plano || undefined,
       habilidade: _hab,
       toolsCatalog: _catalogo,
-      instrucoes:
-        'Português de Angola, tom de consultor maduro. ' +
-        'Habilidade activa: ' + _hab + '. ' +
-        'Classifica o pedido: saudação/meta/dados/estratégia/ambíguo. ' +
-        'Pergunta curta ou ambígua → clarifica em 1 frase antes de plano. ' +
-        'Construtor: se o pedido for criar dados, devolve também BENZA_TOOL:{"tool":"...","dados":{},"resumo":"..."}. ' +
-        'Nunca executes writes — o utilizador autoriza na app. ' +
-        'Proibido: mensagens WhatsApp genéricas com [Nome]; setas → decorativas. ' +
-        'Nunca cortes frases a meio. Não repitas o mesmo plano se o histórico já o tem.'
+      origem: _inputOrigin,
+      input_origin: _inputOrigin,
+      instrucoes: _instr
     });
+    try { window.__bpIaInputOrigin = 'text'; } catch (_) {}
 
     async function bpFetchIaOnce() {
       try {

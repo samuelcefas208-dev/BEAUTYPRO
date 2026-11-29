@@ -3,6 +3,21 @@
  * Ownership: despesa, fundo, fecho de caixa, KPI faturamento, filtros/localizar caixa.
  * Carregar após caixa-render + crud.
  */
+
+function _bpCaixaFieldErr(id, msg) {
+  var el = document.getElementById(id);
+  if (!el) return;
+  if (msg) {
+    el.textContent = msg;
+    el.hidden = false;
+  } else {
+    el.textContent = '';
+    el.hidden = true;
+  }
+}
+function _bpCaixaClearFieldErrs(ids) {
+  (ids || []).forEach(function (id) { _bpCaixaFieldErr(id, ''); });
+}
 // Despesa — ET4.2-P0: RBAC operacional (alinhado a data-role admin,gerente)
 document.getElementById('add-despesa-btn').addEventListener('click', () => {
   if (typeof bpExigirRole === 'function' && !bpExigirRole(['admin', 'gerente'], 'Não tem permissão para registar despesas.')) return;
@@ -12,6 +27,7 @@ document.getElementById('add-despesa-btn').addEventListener('click', () => {
   if (d) d.value = '';
   if (v) v.value = '';
   if (c) c.value = 'operacional';
+  _bpCaixaClearFieldErrs(['err-desp-desc', 'err-desp-valor']);
   openModal('modal-despesa');
   setTimeout(function () { if (d) try { d.focus(); } catch (e) {} }, 100);
 });
@@ -20,13 +36,16 @@ if (_bpDespSaveBtn) _bpDespSaveBtn.addEventListener('click', async () => {
   var btn = document.getElementById('modal-despesa-save');
   if (btn && btn.dataset.bpSaving === '1') return;
   if (typeof bpExigirRole === 'function' && !bpExigirRole(['admin', 'gerente'], 'Não tem permissão para registar despesas.')) return;
+  _bpCaixaClearFieldErrs(['err-desp-desc', 'err-desp-valor']);
   const desc = document.getElementById('desp-desc').value.trim();
   const valor = Number(document.getElementById('desp-valor').value);
   const categoria = (document.getElementById('desp-categoria') || {}).value || 'outro';
   const fornEl = document.getElementById('desp-fornecedor');
   const fornecedor = fornEl ? String(fornEl.value || '').trim() : '';
-  if (!desc) { toast('Indica a descrição da despesa.', 'warning'); return; }
-  if (!valor || valor <= 0 || isNaN(valor)) { toast('Indica um valor válido.', 'warning'); return; }
+  var bad = false;
+  if (!desc) { _bpCaixaFieldErr('err-desp-desc', 'Indique a descrição da despesa.'); bad = true; }
+  if (!valor || valor <= 0 || isNaN(valor)) { _bpCaixaFieldErr('err-desp-valor', 'Indique um valor válido maior que zero.'); bad = true; }
+  if (bad) return;
   if (btn) { btn.dataset.bpSaving = '1'; try { btn.disabled = true; } catch (_) {} }
   try {
     await addMovimento({
@@ -46,7 +65,7 @@ if (_bpDespSaveBtn) _bpDespSaveBtn.addEventListener('click', async () => {
     if (btn) { btn.dataset.bpSaving = ''; try { btn.disabled = false; } catch (_) {} }
   }
 });
-document.getElementById('modal-despesa-cancel').addEventListener('click', () => closeModal('modal-despesa'));
+(function(){ var _c = document.getElementById('modal-despesa-cancel'); if (_c) _c.addEventListener('click', function(){ closeModal('modal-despesa'); }); })();
 
 // Fundo — ET4.2-P0: RBAC admin/gerente
 document.getElementById('ajustar-fundo-btn').addEventListener('click', () => {
@@ -64,15 +83,19 @@ document.getElementById('ajustar-fundo-btn').addEventListener('click', () => {
 document.getElementById('modal-fundo-save').addEventListener('click', async () => {
   if (typeof bpExigirRole === 'function' && !bpExigirRole(['admin', 'gerente'], 'Não tem permissão para ajustar o fundo de caixa.')) return;
 
+  _bpCaixaClearFieldErrs(['err-fundo-valor']);
   const v = Number(document.getElementById('fundo-valor').value);
-  if (isNaN(v) || v < 0) { toast('Valor inválido', 'error'); return; }
+  if (isNaN(v) || v < 0) {
+    _bpCaixaFieldErr('err-fundo-valor', 'Indique um valor de fundo válido (0 ou superior).');
+    return;
+  }
   state.config.fundo = v;
   await saveConfig();
   closeModal('modal-fundo');
   toast('Fundo de caixa actualizado.', 'success');
   if (typeof updateUI === 'function') updateUI();
 });
-document.getElementById('modal-fundo-cancel').addEventListener('click', () => closeModal('modal-fundo'));
+(function(){ var _c = document.getElementById('modal-fundo-cancel'); if (_c) _c.addEventListener('click', function(){ closeModal('modal-fundo'); }); })();
 
 // ====================================================================
 //  CONFIRMAR FECHO DE CAIXA (persistência)
@@ -636,3 +659,19 @@ document.getElementById('modal-revenue-close').addEventListener('click', () => c
 if (typeof window !== "undefined") {
   window.confirmarFechoCaixa = confirmarFechoCaixa;
 }
+
+
+/* Cabeçalho Voltar — mesmos fechos que Cancelar */
+(function () {
+  function bindBack(id, modalId) {
+    var b = document.getElementById(id);
+    if (!b || b.dataset.bpFsBound) return;
+    b.dataset.bpFsBound = '1';
+    b.addEventListener('click', function () {
+      if (typeof closeModal === 'function') closeModal(modalId);
+    });
+  }
+  bindBack('modal-despesa-back', 'modal-despesa');
+  bindBack('modal-fundo-back', 'modal-fundo');
+  bindBack('modal-fecho-back', 'modal-fecho');
+})();

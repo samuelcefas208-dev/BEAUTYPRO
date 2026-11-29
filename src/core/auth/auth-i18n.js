@@ -6,20 +6,20 @@
 (function (global) {
   var STORAGE_KEY = 'bp_auth_lang';
   var LANGS = [
-    { code: 'pt', label: 'PT' },
-    { code: 'en', label: 'EN' },
-    { code: 'fr', label: 'FR' },
-    { code: 'es', label: 'ES' },
-    { code: 'ar', label: 'AR' },
-    { code: 'zh', label: '中文' },
-    { code: 'sw', label: 'SW' }
+    { code: 'pt', label: 'Português' },
+    { code: 'en', label: 'English' },
+    { code: 'fr', label: 'Français' },
+    { code: 'es', label: 'Español' },
+    { code: 'ar', label: 'العربية' },
+    { code: 'zh', label: 'Mandarim' },
+    { code: 'sw', label: 'Kiswahili' }
   ];
 
   var T = {
     pt: {
       step_of: 'Passo {n} de {max} · {name}',
       s1: 'Bem-vindo', s2: 'Como funciona', s3: 'Organização', s4: 'A sua conta', s5: 'Termos', s6: 'Confirmar',
-      t1: 'Bem-vindo à BeautyPro', t2: 'Como funciona', t3: 'Organização', t4: 'A sua conta', t5: 'Termos de utilização', t6: 'Confirmar e criar',
+      t1: 'Bem-vindo', t2: 'Como funciona', t3: 'Organização', t4: 'A sua conta', t5: 'Termos de utilização', t6: 'Confirmar e criar',
       l1: 'Gestão do salão com controlo do proprietário.', l2: 'Papéis, dados e trabalho com rede instável.', l3: 'Nome, localização e NIF (opcional).', l4: 'Email e palavra-passe do proprietário.', l5: 'Leia o resumo e confirme a aceitação.', l6: 'Revise os dados antes de criar a conta.',
       continue: 'Continuar', create: 'Criar conta', back_login: 'Iniciar sessão', have_account: 'Já tem conta?',
       empresa: 'Empresa ou organização', localizacao: 'Localização', loc_hint: 'Cidade ou província onde o salão opera.', nif: 'NIF ou BI', optional: '(opcional)',
@@ -35,6 +35,12 @@
       err_server: 'Não foi possível criar a conta. Tente novamente.',
       sum_empresa: 'Empresa', sum_loc: 'Localização', sum_nif: 'NIF / BI', sum_email: 'Email', sum_terms: 'Termos', sum_terms_ok: 'Aceites', sum_terms_no: 'Não aceites', sum_nif_none: 'Não indicado',
       alter: 'Alterar',
+
+      tab_resumo: 'Resumo', tab_agenda: 'Agenda', tab_clientes: 'Clientes', tab_caixa: 'Caixa',
+      tab_equipa: 'Equipa', tab_ia: 'IA', tab_ops: 'Operações',
+      btn_save: 'Guardar', btn_cancel: 'Cancelar', btn_close: 'Fechar', btn_add: 'Adicionar',
+      offline: 'Offline', online: 'Online', sync: 'Sincronizar',
+
       plan_title: 'Plano gratuito', plan_lead: 'A sua conta foi criada.', plan_body: 'Está a utilizar o plano gratuito durante {days} dias, conforme a política BeautyPro. Pode continuar e organizar o salão de imediato.',
       plan_c1: 'Agenda, clientes e caixa no mesmo espaço', plan_c2: 'Controlo do proprietário sobre acessos', plan_c3: 'Uso offline com sincronização quando houver rede',
       plan_note: 'Quando o prazo terminar, a política de planos da BeautyPro define as opções de continuidade.',
@@ -50,7 +56,7 @@
     en: {
       step_of: 'Step {n} of {max} · {name}',
       s1: 'Welcome', s2: 'How it works', s3: 'Organisation', s4: 'Your account', s5: 'Terms', s6: 'Confirm',
-      t1: 'Welcome to BeautyPro', t2: 'How it works', t3: 'Organisation', t4: 'Your account', t5: 'Terms of use', t6: 'Confirm and create',
+      t1: 'Welcome', t2: 'How it works', t3: 'Organisation', t4: 'Your account', t5: 'Terms of use', t6: 'Confirm and create',
       l1: 'Salon management with owner control.', l2: 'Roles, data and unreliable networks.', l3: 'Name, location and tax ID (optional).', l4: 'Owner email and password.', l5: 'Read the summary and accept the terms.', l6: 'Review your details before creating the account.',
       continue: 'Continue', create: 'Create account', back_login: 'Sign in', have_account: 'Already have an account?',
       empresa: 'Business or organisation', localizacao: 'Location', loc_hint: 'City or province where the salon operates.', nif: 'Tax ID / ID', optional: '(optional)',
@@ -66,6 +72,11 @@
       err_server: 'Could not create the account. Try again.',
       sum_empresa: 'Business', sum_loc: 'Location', sum_nif: 'Tax ID', sum_email: 'Email', sum_terms: 'Terms', sum_terms_ok: 'Accepted', sum_terms_no: 'Not accepted', sum_nif_none: 'Not provided',
       alter: 'Edit',
+      tab_resumo: 'Summary', tab_agenda: 'Schedule', tab_clientes: 'Clients', tab_caixa: 'Cash',
+      tab_equipa: 'Team', tab_ia: 'AI', tab_ops: 'Operations',
+      btn_save: 'Save', btn_cancel: 'Cancel', btn_close: 'Close', btn_add: 'Add',
+      offline: 'Offline', online: 'Online', sync: 'Sync',
+
       plan_title: 'Free plan', plan_lead: 'Your account was created.', plan_body: 'You are on the free plan for {days} days under BeautyPro policy. You can continue and organise the salon right away.',
       plan_c1: 'Schedule, clients and cash in one place', plan_c2: 'Owner control over access', plan_c3: 'Offline use with sync when online',
       plan_note: 'When the period ends, BeautyPro plan policy defines continuity options.',
@@ -182,6 +193,26 @@
     var sel = document.getElementById('bp-auth-lang');
     if (sel) sel.value = lang;
 
+    /* Toda a app: elementos com data-i18n (excepto logo/slogan) */
+    try {
+      document.querySelectorAll('[data-i18n]').forEach(function (el) {
+        if (el.closest && el.closest('.bp-auth-logo, .bp-auth-slogan, .bp-auth-hero-kicker')) return;
+        var key = el.getAttribute('data-i18n');
+        if (!key) return;
+        var val = t(key);
+        if (val && val !== key) el.textContent = val;
+      });
+      document.querySelectorAll('[data-i18n-placeholder]').forEach(function (el) {
+        var key = el.getAttribute('data-i18n-placeholder');
+        if (!key) return;
+        var val = t(key);
+        if (val && val !== key) el.setAttribute('placeholder', val);
+      });
+    } catch (_) {}
+    try {
+      document.documentElement.setAttribute('lang', lang === 'zh' ? 'zh-Hans' : lang);
+      document.dispatchEvent(new CustomEvent('bp:langchange', { detail: { lang: lang } }));
+    } catch (_) {}
     if (typeof global.bpSignupSetStep === 'function' && typeof global.__bpSignupStep === 'number') {
       try { global.bpSignupSetStep(global.__bpSignupStep); } catch (_) {}
     } else if (typeof global.bpSignupSetStep === 'function') {

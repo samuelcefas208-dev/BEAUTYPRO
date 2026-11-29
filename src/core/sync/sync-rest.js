@@ -915,14 +915,26 @@ async function carregarDoSupabase() {
       state.servicos = mergedServicos;
     }
 
-    // Fingerprint antes/depois para evitar updateUI sem mudanças
+    // Fingerprint antes/depois para evitar updateUI sem mudanças reais.
+    // IMPORTANTE: fpBefore e fpAfter usam o MESMO formato (incl. plano no fim).
+    // Antes: fpBefore tinha "|plano:…" e fpAfter não → return true em quase todos os pulls.
     const fpBefore = window._bpDataFp || '';
-    const fpAfter = [
-      (state.clientes||[]).length,
-      (state.agendamentos||[]).length,
-      (state.movimentos||[]).length,
-      (state.profissionais||[]).map(p => p.id+':'+(p.ativo===false?'0':'1')).join(','),
-      (state.servicos||[]).map(s => s.id+':'+(s.ativo===false?'0':'1')).join(',')
+    function _bpRowSig(row) {
+      if (!row || row.id == null) return '';
+      return String(row.id) + ':' + String(
+        row.updated_at || row.updatedAt || row.version || row.status || row.tipo || row.valor || row.ativo || ''
+      );
+    }
+    function _bpListSig(arr) {
+      var a = arr || [];
+      return a.length + '#' + a.map(_bpRowSig).join(',');
+    }
+    const fpAfterCore = [
+      _bpListSig(state.clientes),
+      _bpListSig(state.agendamentos),
+      _bpListSig(state.movimentos),
+      _bpListSig(state.profissionais),
+      _bpListSig(state.servicos)
     ].join('|');
 
     for (const c of state.clientes)      await dbPutLocal('clientes',      c);
@@ -949,8 +961,13 @@ async function carregarDoSupabase() {
       try { if (typeof aplicarPermissoes === 'function') aplicarPermissoes(); } catch (_) {}
     }
 
-    window._bpDataFp = fpAfter + '|plano:' + String((state.config && state.config.plano) || '');
-    return (fpAfter !== fpBefore) || planoMudou;
+    var fpAfter = fpAfterCore + '|plano:' + String((state.config && state.config.plano) || '');
+    window._bpDataFp = fpAfter;
+    var mudou = (fpAfter !== fpBefore) || planoMudou;
+    try {
+      if (mudou) window.BPRuntime = window.BPRuntime || {}, window.BPRuntime.lastDataChangeAt = Date.now();
+    } catch (_) {}
+    return mudou;
   } catch (err) {
     if (err.message === 'SESSION_EXPIRED') {
       console.warn('[carregarDoSupabase] Sessão expirada, a sincronização será retomada após login.');

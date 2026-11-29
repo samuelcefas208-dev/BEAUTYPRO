@@ -46,20 +46,23 @@
     if (bar && bar.parentNode) bar.parentNode.removeChild(bar);
   }
 
-  // ---- Sidebar brand ----
+  // ---- Sidebar brand (restaurado: BeautyProGestão) ----
   function ensureSidebarBrand() {
     var nav = qs(".bottom-nav");
-    if (!nav || qs(".bp-side-brand", nav)) return;
-
-    var brand = document.createElement("div");
-    brand.className = "bp-side-brand";
+    if (!nav) return;
+    var brand = qs(".bp-side-brand", nav);
+    if (!brand) {
+      brand = document.createElement("div");
+      brand.className = "bp-side-brand";
+      nav.insertBefore(brand, nav.firstChild);
+    }
+    /* Identidade = logo real + wordmark sans da plataforma (sem caixa "BP", sem serif) */
     brand.innerHTML =
-      '<div class="bp-side-logo">BP</div>' +
+      '<img class="bp-side-brand-img" src="assets/img/logo.png" alt="" width="28" height="28" />' +
       '<div class="bp-side-meta">' +
-        '<span class="bp-side-name">BeautyPro</span>' +
-        '<span class="bp-side-sub">Gestão</span>' +
+      '<span class="bp-side-name">BeautyPro</span>' +
+      '<span class="bp-side-sub">Gestão</span>' +
       "</div>";
-    nav.insertBefore(brand, nav.firstChild);
   }
 
   // ---- Central de Operações (sidebar desktop) ----
@@ -99,14 +102,16 @@
   }
 
   function setOpsOpen(wrap, open) {
-    wrap.classList.toggle("is-open", open);
+    /* Produto: listar sempre — Central de Operações não oculta itens. */
+    open = true;
+    wrap.classList.add("is-open");
     var trigger = document.getElementById("bp-side-ops-trigger");
     var opsBody = document.getElementById("bp-side-ops-body");
     if (trigger) {
-      trigger.setAttribute("aria-expanded", open ? "true" : "false");
+      trigger.setAttribute("aria-expanded", "true");
     }
     if (opsBody) {
-      opsBody.hidden = !open;
+      opsBody.hidden = false;
     }
   }
 
@@ -149,29 +154,32 @@
     }
 
     var wrap = document.getElementById("bp-side-modules");
+    if (wrap && wrap.querySelector("button.bp-side-ops-trigger")) {
+      /* Migrar markup antigo (botão acordeão) */
+      var bodyKeep = document.getElementById("bp-side-ops-body");
+      var keepDd = bodyKeep ? bodyKeep.querySelector("#menu-dropdown") : null;
+      wrap.innerHTML =
+        '<div class="bp-side-ops-head" id="bp-side-ops-trigger" role="presentation">' +
+          '<span class="bp-side-ops-kicker">Operações</span>' +
+          '<span class="bp-side-ops-title">Acções especiais</span>' +
+        "</div>" +
+        '<div class="bp-side-ops-body" id="bp-side-ops-body"></div>';
+      if (keepDd) {
+        var nb = document.getElementById("bp-side-ops-body");
+        if (nb) nb.appendChild(keepDd);
+      }
+    }
     if (!wrap) {
       wrap = document.createElement("div");
       wrap.id = "bp-side-modules";
       wrap.className = "bp-side-modules";
+      /* Cabeçalho em 2 linhas (como secção), itens abaixo = acções especiais */
       wrap.innerHTML =
-        '<button type="button" class="bp-side-ops-trigger" id="bp-side-ops-trigger" aria-expanded="false" aria-controls="bp-side-ops-body">' +
-          '<span class="bp-side-ops-icon" aria-hidden="true">' +
-            '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">' +
-              '<rect x="3" y="3" width="7" height="7" rx="1"/>' +
-              '<rect x="14" y="3" width="7" height="7" rx="1"/>' +
-              '<rect x="3" y="14" width="7" height="7" rx="1"/>' +
-              '<rect x="14" y="14" width="7" height="7" rx="1"/>' +
-            "</svg>" +
-          "</span>" +
-          '<span class="bp-side-ops-text">' +
-            '<span class="bp-side-ops-title">Central de Operações</span>' +
-            '<span class="bp-side-ops-hint">Toque para abrir</span>' +
-          "</span>" +
-          '<span class="bp-side-ops-chevron" aria-hidden="true">' +
-            '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="9 6 15 12 9 18"/></svg>' +
-          "</span>" +
-        "</button>" +
-        '<div class="bp-side-ops-body" id="bp-side-ops-body" hidden></div>';
+        '<div class="bp-side-ops-head" id="bp-side-ops-trigger" role="presentation">' +
+          '<span class="bp-side-ops-kicker">Operações</span>' +
+          '<span class="bp-side-ops-title">Acções especiais</span>' +
+        "</div>" +
+        '<div class="bp-side-ops-body" id="bp-side-ops-body"></div>';
     }
 
     // Ordem: …tabs → divider → Central → Sair → (toggle sidebar)
@@ -189,19 +197,17 @@
     if (opsBody && !opsBody.contains(dd)) opsBody.appendChild(dd);
     styleDropdownAsSideMenu(dd);
 
-    // Sair FORA da central (sempre visível)
+    // Sair FORA da central (sempre visível, no fundo do rail)
     ensureSideLogout(nav);
-
-    var trigger = document.getElementById("bp-side-ops-trigger");
-    if (trigger && trigger.dataset.bound !== "1") {
-      trigger.dataset.bound = "1";
-      trigger.addEventListener("click", function (e) {
-        e.preventDefault();
-        e.stopPropagation();
-        var open = trigger.getAttribute("aria-expanded") !== "true";
-        setOpsOpen(wrap, open);
-      });
+    var logoutEl = document.getElementById("bp-side-logout");
+    if (logoutEl && nav.contains(logoutEl)) {
+      var tgl = document.getElementById("bp-side-toggle");
+      if (tgl && nav.contains(tgl)) nav.insertBefore(logoutEl, tgl);
+      else nav.appendChild(logoutEl);
     }
+
+    /* Sem acordeão: secção sempre listada */
+    setOpsOpen(wrap, true);
   }
 
   // ---- Agenda master-detail ----
@@ -455,6 +461,9 @@
       try {
         ensureSideModules();
       } catch (err) {}
+      try {
+        ensureSidebarBrand();
+      } catch (err2) {}
       if (qs('.nav-item[data-tab="dashboard"].active')) {
         ensureDashAttention();
         refreshDashAttention();

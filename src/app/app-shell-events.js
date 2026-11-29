@@ -5,10 +5,10 @@
  */
 document.getElementById('signup-link')?.addEventListener('click', (e) => {
   e.preventDefault();
-  /* F1: wizard de criação de conta / provisionamento — fase seguinte */
-  if (typeof toast === 'function') {
-    toast('A criação de conta guiada chega na próxima etapa. Para já, peça acesso ao proprietário do salão.', 'info');
-  }
+  try {
+    if (typeof window.bpShowAuthPanel === 'function') window.bpShowAuthPanel('signup');
+    else if (typeof bpShowAuthPanel === 'function') bpShowAuthPanel('signup');
+  } catch (_) {}
 });
 
 // Menu hambúrguer do header (substitui o antigo botão de logout direto)

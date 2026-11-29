@@ -246,21 +246,40 @@ async function init() {
     }).catch(() => {}).finally(() => { bpPullEmCurso = false; });
   }, SYNC_POLL_MS);
 
-  // Ponto 3 — Forçar pull quando a app volta ao foco (visível)
-  // Isto garante que ao trocar de app e voltar, os dados são atualizados
+  // Resume (visibility): sincronização silenciosa — NÃO é boot, NÃO overlay, NÃO re-saudar.
+  // Só repinta se houve mudança real e nenhum modal/formulário aberto.
   document.addEventListener('visibilitychange', async () => {
-    if (document.visibilityState !== 'visible' || !navigator.onLine || !state?.config?.salaoId) return;
+    if (document.visibilityState !== 'visible') return;
+    if (!navigator.onLine || !state?.config?.salaoId) return;
     if (bpPullEmCurso) return;
+    /* Debounce: vários eventos de foco seguidos (mobile) */
+    var now = Date.now();
+    if (window.__bpResumeAt && now - window.__bpResumeAt < 4000) return;
+    window.__bpResumeAt = now;
     bpPullEmCurso = true;
     try {
-      const atualizado = await carregarDoSupabase();
-      if (atualizado && !bpModalAberto()) {
-        if (typeof renderBadges === 'function') renderBadges();
-        if (typeof updateUI === 'function') updateUI();
+      var atualizado = false;
+      if (typeof carregarDoSupabase === 'function') {
+        atualizado = await carregarDoSupabase();
       }
-      if (typeof aplicarPermissoes === 'function') aplicarPermissoes();
+      if (atualizado) {
+        /* Houve dados novos: repintar só se seguro */
+        if (typeof bpModalAberto === 'function' && !bpModalAberto()) {
+          if (typeof renderBadges === 'function') renderBadges();
+          var ae = document.activeElement;
+          var typing =
+            ae &&
+            (ae.tagName === 'INPUT' ||
+              ae.tagName === 'TEXTAREA' ||
+              ae.tagName === 'SELECT' ||
+              ae.isContentEditable);
+          if (!typing && typeof updateUI === 'function') updateUI();
+        }
+        if (typeof aplicarPermissoes === 'function') aplicarPermissoes();
+      }
+      /* Sem dados novos: zero trabalho de UI — a aba fica exactamente como estava */
     } catch (e) {
-      console.warn('[Sync] foco:', e);
+      console.warn('[Sync] resume silencioso:', e);
     } finally {
       bpPullEmCurso = false;
     }
@@ -684,7 +703,8 @@ window.bpLoadDeferredIA = function bpLoadDeferredIA() {
     'src/modules/ia/ia-contract.js?v=20260909-ia-final',
     'src/modules/ia/ia-insights.js?v=20260909-ia-final',
     'src/modules/ia/ia-habilidade.js?v=20260912-gen-fsm1',
-    'src/modules/ia/ia-module.js?v=20261021-full',
+    'src/modules/ia/ia-module.js?v=20261117-voice2',
+    'src/modules/ia/ia-voice.js?v=20261117-voice2',
     'src/modules/ia/ia-sugestoes.js?v=20260912-fix7',
     'src/modules/ia/ia-loop.js?v=20260907-f4',
     'src/modules/ia/ia-relatorio.js?v=20261021-full',
@@ -772,7 +792,7 @@ window.bpLoadDeferredDesktop = function bpLoadDeferredDesktop() {
     return;
   }
   window.bpLoadDeferred('desktop', [
-    'src/app/desktop-shell.js?v=20260829-f36d',
+    'src/app/desktop-shell.js?v=20261129-side3',
     'src/app/desktop-enterprise.js?v=20260829-f36d'
   ]);
 };

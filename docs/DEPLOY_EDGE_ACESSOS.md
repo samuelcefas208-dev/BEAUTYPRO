@@ -1,30 +1,12 @@
-# Deploy Edge — Acessos (próxima etapa)
+# Deploy Edge — Acessos
 
-## Funções obrigatórias
-- `invite-membro` (agora grava `access_tabs` em `salao_config.acessos.membros[user_id]`)
-- `set-membro-bloqueio`
+Project ref: `xbudnftutemakjbgxayf`
 
-## CLI (exemplo)
-```bash
-supabase functions deploy invite-membro --project-ref xbudnftutemakjbgxayf
-supabase functions deploy set-membro-bloqueio --project-ref xbudnftutemakjbgxayf
-```
+| Função lógica | URL real no deploy |
+|---------------|--------------------|
+| ia-query | `/functions/v1/ia-query` |
+| invite-membro (código: INVITE_MEMBRO_EDGE_URL) | `/functions/v1/super-worker` |
+| provision-empresa | `/functions/v1/provision-empresa` |
+| set-membro-bloqueio | `/functions/v1/set-membro-bloqueio` |
 
-## Secrets
-SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, BP_SITE_URL
-
-## Teste
-POST autenticado a `/functions/v1/invite-membro` não deve devolver **404**.
-401/403/400 = função existe; 404 = não publicada.
-
-## Schema
-`salao_config.acessos` JSONB (já usado). Estrutura:
-```json
-{
-  "gerente": { "dashboard": true },
-  "operador": { "agenda": true },
-  "membros": {
-    "<user_id>": { "role": "operador", "tabs": { "agenda": true }, "updated_at": "..." }
-  }
-}
-```
+O cliente deve apontar o convite para **super-worker** (nome publicado no dashboard). Redeploy com o nome `invite-membro` só se quiser alinhar o slug ao nome lógico.

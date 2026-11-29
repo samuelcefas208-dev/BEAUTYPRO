@@ -812,3 +812,817 @@ html[dir="rtl"] .bp-auth-lang-host {
 #login-signup-card .bp-signup-summary > .bp-signup-sum-row {
   border-bottom: 1px solid var(--border-soft, #f0ebe4);
 }
+
+
+/* —— Circuito criar conta C3: layout 50/50 + CTA oculto fiável —— */
+#login-signup-card.bp-signup-shell.bp-signup-shell--split {
+  max-width: min(920px, 100%);
+  width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+#login-signup-card.bp-signup-shell--split .bp-signup-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  min-height: 0;
+  width: 100%;
+}
+#login-signup-card.bp-signup-shell--split .bp-signup-visual {
+  display: none;
+}
+#login-signup-card.bp-signup-shell--split .bp-signup-form {
+  padding: 22px 20px 24px;
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+}
+@media (min-width: 860px) {
+  #login-signup-card.bp-signup-shell--split .bp-signup-layout {
+    grid-template-columns: 1fr 1fr;
+  }
+  #login-signup-card.bp-signup-shell--split .bp-signup-visual {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 28px 24px;
+    background: linear-gradient(165deg, #f7f3ec 0%, #efe8dc 100%);
+    color: var(--gold, #b7791f);
+    border-right: 1px solid var(--border-soft, #ebe6df);
+  }
+  #login-signup-card.bp-signup-shell--split .bp-signup-form {
+    padding: 28px 28px 30px;
+  }
+}
+/* Anular regras --full antigas se a classe residual existir */
+#login-signup-card.bp-signup-shell--full .bp-signup-visual {
+  display: none !important;
+}
+/* CTAs: hidden deve esconder de verdade (evita «Criar conta» visível nos passos 1–5) */
+#login-signup-card #signup-next-btn[hidden],
+#login-signup-card #signup-submit-btn[hidden],
+#login-signup-card #signup-prev-btn[hidden] {
+  display: none !important;
+}
+#login-signup-card #signup-next-btn:not([hidden]),
+#login-signup-card #signup-submit-btn:not([hidden]) {
+  display: block;
+  width: 100%;
+}
+
+/* ========================================================================
+   Auth layout estilo profissional 50/50 (referência visual de mercado)
+   ======================================================================== */
+#login-view.bp-auth-screen {
+  display: flex;
+  align-items: stretch;
+  justify-content: stretch;
+  padding: 0;
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: #fff;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+.bp-auth-split {
+  display: grid;
+  grid-template-columns: 1fr;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+.bp-auth-hero {
+  display: none;
+  background:
+    linear-gradient(160deg, rgba(31, 41, 55, 0.55) 0%, rgba(183, 121, 31, 0.35) 100%),
+    linear-gradient(145deg, #1f2937 0%, #374151 55%, #b7791f 130%);
+  color: #fff;
+  padding: 48px 40px;
+  align-items: center;
+}
+.bp-auth-hero-inner {
+  max-width: 420px;
+}
+.bp-auth-hero-kicker {
+  margin: 0 0 16px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+.bp-auth-hero-title {
+  margin: 0 0 16px;
+  font-size: clamp(1.75rem, 2.4vw, 2.35rem);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+.bp-auth-hero-text {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.55;
+  opacity: 0.9;
+  max-width: 36ch;
+}
+.bp-auth-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 28px 20px 36px;
+  background: #fff;
+  min-width: 0;
+}
+.bp-auth-panel-inner {
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+}
+.bp-auth-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 28px;
+}
+.bp-auth-logo img {
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+  display: block;
+}
+.bp-auth-logo-text {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--gold-dark, #9a6419);
+  letter-spacing: -0.02em;
+}
+.bp-auth-logo-text span {
+  color: var(--text-primary, #1f2937);
+}
+/* Lang no canto do painel direito */
+.bp-auth-screen .bp-auth-lang-host {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 5;
+}
+/* Cards de auth sem “cartão flutuante” no centro da página */
+.bp-auth-screen .login-card {
+  max-width: none;
+  width: 100%;
+  margin: 0;
+  box-shadow: none;
+  border: none;
+  background: transparent;
+  padding: 0;
+}
+.bp-auth-screen .login-title {
+  font-size: 1.35rem;
+  font-weight: 600;
+  color: var(--text-primary, #1f2937);
+  margin: 0 0 20px;
+  text-align: left;
+}
+.bp-auth-screen .btn-primary {
+  min-height: 46px;
+  border-radius: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.bp-auth-screen .input-field {
+  min-height: 44px;
+  border-radius: 8px;
+}
+.bp-auth-screen .login-footer-line {
+  text-align: center;
+  margin-top: 18px;
+  font-size: 13px;
+  color: var(--text-secondary, #6b7280);
+}
+
+@media (min-width: 900px) {
+  .bp-auth-split {
+    grid-template-columns: 1fr 1fr;
+  }
+  .bp-auth-hero {
+    display: flex;
+  }
+  .bp-auth-panel {
+    padding: 40px 48px;
+  }
+  .bp-auth-panel-inner {
+    max-width: 400px;
+  }
+}
+
+/* Signup shell: ocupa o painel direito / split interno em desktop */
+#login-signup-card.bp-signup-shell.bp-signup-shell--split {
+  max-width: none;
+  width: 100%;
+  margin: 0;
+  box-shadow: none;
+  border: none;
+  background: transparent;
+  padding: 0;
+  overflow: visible;
+}
+#login-signup-card.bp-signup-shell--split .bp-signup-layout {
+  display: block;
+}
+#login-signup-card.bp-signup-shell--split .bp-signup-visual {
+  display: none;
+}
+#login-signup-card.bp-signup-shell--split .bp-signup-form {
+  padding: 0;
+  max-width: none;
+}
+/* Em ecrãs largos: visual do wizard dentro do painel esquerdo do auth
+   (o hero fixo cobre marketing; o visual por passo reforça no form) */
+@media (min-width: 1100px) {
+  /* Quando signup está aberto, o hero mostra copy genérica;
+     o form ganha largura confortável */
+  .bp-auth-panel-inner {
+    max-width: 440px;
+  }
+}
+
+/* Progresso 1 — 2 — 3 — 4 — 5 — 6 */
+.bp-signup-steps {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0;
+  margin: 0 0 10px;
+  width: 100%;
+}
+.bp-signup-step-node {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border-soft, #d6d3d1);
+  background: #fff;
+  color: var(--text-secondary, #78716c);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  transition: background .15s, border-color .15s, color .15s;
+}
+.bp-signup-step-num {
+  display: block;
+}
+.bp-signup-step-line {
+  flex: 1 1 auto;
+  height: 2px;
+  margin: 0 4px;
+  background: var(--border-soft, #e7e5e4);
+  min-width: 8px;
+  border-radius: 1px;
+}
+.bp-signup-step-node.is-active {
+  border-color: var(--gold, #b7791f);
+  background: var(--gold, #b7791f);
+  color: #fff;
+}
+.bp-signup-step-node.is-done {
+  border-color: var(--gold, #b7791f);
+  background: #fff;
+  color: var(--gold, #b7791f);
+}
+.bp-signup-step-label {
+  margin: 0 0 18px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary, #6b7280);
+  letter-spacing: 0.01em;
+}
+.bp-signup-intro {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-secondary, #57534e);
+  margin: 0 0 14px;
+}
+.bp-signup-bullets {
+  margin: 0 0 8px;
+  padding-left: 1.15rem;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--text-primary, #292524);
+}
+.bp-signup-bullets li {
+  margin-bottom: 8px;
+}
+.bp-signup-bullets li:last-child {
+  margin-bottom: 0;
+}
+.bp-signup-form-heading .login-title {
+  font-size: 1.3rem;
+  margin-bottom: 4px;
+}
+.bp-signup-form-top {
+  margin-bottom: 8px;
+}
+.bp-signup-note {
+  font-size: 12px;
+  line-height: 1.45;
+  margin-top: 10px;
+}
+/* Esconder brand antigo se restar */
+.bp-auth-screen > .login-brand {
+  display: none !important;
+}
+
+/* —— UI2: logo centrado + slogan · progresso limpo · textos reduzidos —— */
+.bp-auth-logo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  margin: 0 0 28px;
+  gap: 8px;
+}
+.bp-auth-logo-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.bp-auth-logo img {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}
+.bp-auth-logo-text {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--gold-dark, #9a6419);
+  letter-spacing: -0.02em;
+}
+.bp-auth-logo-text span {
+  color: var(--text-primary, #1f2937);
+}
+.bp-auth-slogan {
+  margin: 0;
+  max-width: 28ch;
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 500;
+  color: var(--text-secondary, #6b7280);
+  text-align: center;
+}
+
+/* Progresso 1—2—3—4—5—6 (lista horizontal) */
+.bp-signup-steps {
+  list-style: none;
+  margin: 0 0 22px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+.bp-signup-step-item {
+  display: flex;
+  align-items: center;
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+.bp-signup-step-item:last-child {
+  flex: 0 0 auto;
+}
+.bp-signup-step-item:not(:last-child)::after {
+  content: '';
+  flex: 1 1 auto;
+  height: 2px;
+  margin: 0 6px;
+  background: #e7e5e4;
+  border-radius: 1px;
+  min-width: 6px;
+}
+.bp-signup-step-item.is-done:not(:last-child)::after {
+  background: var(--gold, #b7791f);
+}
+.bp-signup-step-node {
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid #d6d3d1;
+  background: #fff;
+  color: #a8a29e;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.bp-signup-step-item.is-active .bp-signup-step-node {
+  border-color: var(--gold, #b7791f);
+  background: var(--gold, #b7791f);
+  color: #fff;
+  box-shadow: 0 0 0 3px rgba(183, 121, 31, 0.16);
+}
+.bp-signup-step-item.is-done .bp-signup-step-node {
+  border-color: var(--gold, #b7791f);
+  background: #fff;
+  color: var(--gold, #b7791f);
+}
+.bp-signup-step-label[hidden],
+#signup-wizard-lead[hidden] {
+  display: none !important;
+}
+.bp-signup-form-heading .login-title {
+  margin-bottom: 18px;
+}
+.bp-field-hint {
+  display: none !important;
+}
+#login-signup-card .bp-signup-note {
+  display: none !important;
+}
+
+/* —— UI3: banner verde, edit inline, passo pós-email —— */
+.bp-signup-info-banner {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(22, 163, 74, 0.28);
+  background: rgba(22, 163, 74, 0.08);
+  color: #166534;
+}
+.bp-signup-info-banner p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.bp-signup-info-banner p + p {
+  margin-top: 4px;
+}
+.bp-signup-sum-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border-soft, #f0ebe4);
+}
+.bp-signup-sum-view {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.bp-signup-sum-edit {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 4px;
+}
+.bp-signup-sum-edit[hidden] {
+  display: none !important;
+}
+.bp-signup-inline-input {
+  flex: 1 1 160px;
+  min-height: 40px !important;
+  margin: 0 !important;
+}
+.bp-signup-confirm {
+  border: none;
+  background: transparent;
+  color: var(--text-primary, #1f2937);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 8px 4px;
+  min-height: 40px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.bp-signup-confirm:hover {
+  color: var(--gold-dark, #9a6419);
+}
+.bp-signup-inline-terms {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  flex: 1 1 180px;
+}
+.bp-signup-post-title {
+  margin: 0 0 10px;
+  font-size: 1.3rem;
+  font-weight: 600;
+  color: var(--text-primary, #1f2937);
+}
+.bp-signup-post-lead {
+  margin: 0 0 14px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-secondary, #57534e);
+}
+.bp-signup-post-points {
+  margin: 0 0 14px;
+  padding-left: 1.15rem;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-primary, #292524);
+}
+.bp-signup-post-points li {
+  margin-bottom: 6px;
+}
+.bp-signup-post-note {
+  margin: 0 0 18px;
+  font-size: 12px;
+  color: var(--text-secondary, #6b7280);
+  line-height: 1.45;
+}
+.bp-signup-post .btn {
+  margin-bottom: 10px;
+}
+/* Overlay do plano antigo: não usar no fluxo normal */
+.bp-plan-modal[hidden] {
+  display: none !important;
+}
+
+/* Modal de plano legado: fora do fluxo (passo 7 no wizard) */
+#bp-plan-modal {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+/* Painel esquerdo — copy de jornada (passos 1–2) */
+.bp-signup-visual-kicker {
+  margin: 0 0 10px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.55);
+}
+.bp-signup-visual-title {
+  margin: 0 0 12px;
+  font-size: 1.35rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: #fff;
+  letter-spacing: -0.02em;
+}
+.bp-signup-visual-lead {
+  margin: 0 0 16px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.78);
+}
+.bp-signup-visual-points {
+  margin: 0 0 16px;
+  padding-left: 1.1rem;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.88);
+}
+.bp-signup-visual-points li {
+  margin-bottom: 8px;
+}
+.bp-signup-visual-points strong {
+  color: #fff;
+  font-weight: 600;
+}
+.bp-signup-visual-foot {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.5);
+}
+.bp-signup-pane-prompt {
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-secondary, #57534e);
+}
+
+
+/* ===== W2: painel esquerdo do wizard SEMPRE visível e sincronizado ===== */
+#login-signup-card.bp-signup-shell--split .bp-signup-layout {
+  display: grid !important;
+  grid-template-columns: 1fr;
+  min-height: 0;
+}
+#login-signup-card.bp-signup-shell--split .bp-signup-visual {
+  display: flex !important;
+  flex-direction: column;
+  justify-content: flex-start;
+  padding: 20px 18px 16px !important;
+  background: linear-gradient(165deg, #1c1917 0%, #292524 55%, #3f3a34 100%) !important;
+  color: #fafaf9 !important;
+  border-right: none !important;
+  border-bottom: 1px solid rgba(255,255,255,.08);
+  order: -1;
+}
+#login-signup-card.bp-signup-shell--split .bp-signup-form {
+  padding: 20px 18px 24px !important;
+  width: 100%;
+}
+.bp-signup-visual-inner[hidden] {
+  display: none !important;
+}
+.bp-signup-visual-inner.is-active,
+.bp-signup-visual-inner:not([hidden]) {
+  display: block !important;
+}
+.bp-signup-visual-kicker {
+  color: rgba(250, 250, 249, 0.55) !important;
+}
+.bp-signup-visual-title {
+  color: #fff !important;
+  font-size: 1.25rem !important;
+}
+.bp-signup-visual-lead,
+.bp-signup-visual-foot {
+  color: rgba(250, 250, 249, 0.72) !important;
+}
+.bp-signup-visual-points {
+  color: rgba(250, 250, 249, 0.88) !important;
+}
+.bp-signup-visual-points strong {
+  color: #fde68a !important;
+}
+@media (min-width: 860px) {
+  #login-signup-card.bp-signup-shell--split .bp-signup-layout {
+    grid-template-columns: 1fr 1fr !important;
+  }
+  #login-signup-card.bp-signup-shell--split .bp-signup-visual {
+    border-bottom: none !important;
+    border-right: 1px solid rgba(255,255,255,.06) !important;
+    padding: 32px 28px !important;
+    justify-content: center;
+    order: 0;
+  }
+  #login-signup-card.bp-signup-shell--split .bp-signup-form {
+    padding: 28px 28px 30px !important;
+  }
+}
+.bp-forgot-email-display {
+  margin: 12px 0 16px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #f5f5f4;
+  border: 1px solid #e7e5e4;
+  font-size: 15px;
+  font-weight: 600;
+  color: #1c1917;
+  word-break: break-all;
+}
+#login-forgot-card .bp-signup-back-link {
+  border: none;
+  background: transparent;
+  font-size: 18px;
+  cursor: pointer;
+  padding: 4px 0 12px;
+  color: #57534e;
+}
+
+/* ===== HERO: copy do passo no painel ESQUERDO (não coluna intermédia) ===== */
+.bp-signup-visual {
+  display: none !important;
+  width: 0 !important;
+  max-width: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+  border: none !important;
+}
+#login-signup-card.bp-signup-shell--split .bp-signup-layout,
+#login-signup-card .bp-signup-layout {
+  display: block !important;
+  grid-template-columns: 1fr !important;
+}
+#login-signup-card.bp-signup-shell--split .bp-signup-form,
+#login-signup-card .bp-signup-form {
+  width: 100% !important;
+  max-width: none !important;
+  padding: 22px 20px 24px !important;
+}
+
+.bp-auth-hero-points {
+  margin: 16px 0 0;
+  padding-left: 1.15rem;
+  list-style: disc;
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.bp-auth-hero-points[hidden] {
+  display: none !important;
+}
+.bp-auth-hero-points li {
+  margin-bottom: 8px;
+}
+.bp-auth-hero-foot {
+  margin: 16px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.55);
+}
+.bp-auth-hero-foot[hidden] {
+  display: none !important;
+}
+
+/* Recuperar: CTAs com espaço (como criar conta) */
+.bp-forgot-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 8px;
+}
+.bp-forgot-actions .btn {
+  margin: 0;
+}
+.bp-forgot-email-display {
+  margin: 12px 0 8px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: #f5f5f4;
+  border: 1px solid #e7e5e4;
+  font-size: 15px;
+  font-weight: 600;
+  color: #1c1917;
+  word-break: break-all;
+}
+#login-forgot-card .bp-signup-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: none;
+  background: transparent;
+  color: #57534e;
+  cursor: pointer;
+  border-radius: 10px;
+  margin: 0 0 4px -6px;
+  padding: 0;
+}
+#login-forgot-card .bp-signup-back:hover {
+  background: #f5f5f4;
+  color: #1c1917;
+}
+#login-forgot-card .login-title {
+  margin-top: 0;
+}
+
+/* ===== REVAL: neutralizar coluna intermédia (especificidade >= regras antigas) ===== */
+#login-signup-card.bp-signup-shell--split .bp-signup-visual,
+#login-signup-card.bp-signup-shell--full .bp-signup-visual,
+#login-signup-card .bp-signup-visual,
+#login-signup-card.bp-signup-shell--split aside.bp-signup-visual,
+aside.bp-signup-visual {
+  display: none !important;
+  visibility: hidden !important;
+  width: 0 !important;
+  max-width: 0 !important;
+  min-width: 0 !important;
+  height: 0 !important;
+  max-height: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+  border: none !important;
+  pointer-events: none !important;
+  flex: 0 0 0 !important;
+}
+#login-signup-card.bp-signup-shell--split .bp-signup-layout,
+#login-signup-card .bp-signup-layout {
+  display: block !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+
+
+/* Neutro: selector de idioma sem fundo de botão */
+.bp-auth-lang {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  font-weight: 500 !important;
+  color: #57534e !important;
+  padding: 4px 2px !important;
+  cursor: pointer;
+}
+.bp-auth-lang:hover,
+.bp-auth-lang:focus {
+  background: transparent !important;
+  color: #1c1917 !important;
+  outline: none;
+}
