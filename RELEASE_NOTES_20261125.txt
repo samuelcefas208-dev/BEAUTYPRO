@@ -1,0 +1,5 @@
+BeautyPro 2026-11-25 brand/sidebar
+- Eliminado visual "BeautyProGestão"
+- Resumo: sidebar = nome do salão + "Visão geral"; header mantém logo BeautyPro + plano
+- Outras abas: sidebar = logo + BeautyPro + Gestão + pill do plano
+- UX Caixa/membro patches anteriores mantidos

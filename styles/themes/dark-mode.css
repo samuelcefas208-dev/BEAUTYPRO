@@ -1,0 +1,24 @@
+/* ====================================================================
+   dark-mode.css — BeautyPro força tema claro (identidade de produto)
+   ----------------------------------------------------------------
+   Política: a plataforma NÃO adapta a prefers-color-scheme do SO/Chrome.
+   O modo claro é incontornável: tokens de marca, contraste e leitura
+   foram desenhados para o fundo claro oficial.
+   ----------------------------------------------------------------
+   Práticas aplicadas:
+   1. color-scheme: light only  → sinal nativo ao browser (form controls, scrollbars)
+   2. Media query dark vazia de tokens → nenhum override de --bg/--text
+   3. meta color-scheme no index.html (ver link + meta)
+   ==================================================================== */
+
+html {
+  color-scheme: light only;
+}
+
+/* Anula qualquer tentativa futura de prefers-color-scheme: dark nestes tokens */
+@media (prefers-color-scheme: dark) {
+  :root {
+    /* Manter identidade clara — não reatribuir neutros escuros */
+    color-scheme: light only;
+  }
+}
