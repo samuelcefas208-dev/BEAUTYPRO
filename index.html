@@ -575,7 +575,7 @@
         </label>
       </div>
       <div class="bp-pub-left-head">
-        <span>Mensagens</span>
+        <span style="display:inline-flex; align-items:center; gap:6px;"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> Mensagens</span>
         <button type="button" class="bp-pub-left-all" data-pub-nav="chat">Ver tudo</button>
       </div>
       <div class="bp-pub-left-chats" id="bp-pub-desk-chats" role="list"></div>
@@ -591,9 +591,7 @@
           <span class="bp-pub-brand-name" id="bp-pub-top-title">BeautyPro</span>
         </div>
         <div class="bp-pub-top-actions">
-          <button type="button" class="bp-pub-icon-btn bp-pub-only-mobile" data-pub-nav="chat" aria-label="Chat">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 6h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H9l-4 3v-3H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/></svg>
-          </button>
+          
           <button type="button" class="bp-pub-avatar" id="bp-pub-avatar" data-pub-nav="conta" aria-label="Conta" title="Conta">
             <span class="bp-pub-avatar-fallback" id="bp-pub-avatar-letter">?</span>
             <img class="bp-pub-avatar-img" id="bp-pub-avatar-img" alt="" hidden />
@@ -615,7 +613,7 @@
         </button>
       </div>
       <div class="bp-pub-right-head">
-        <span>Alertas</span>
+        <span style="display:inline-flex; align-items:center; gap:6px;"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg> Alertas</span>
         <button type="button" class="bp-pub-left-all" data-pub-nav="notificacoes">Ver tudo</button>
       </div>
       <div class="bp-pub-right-notes" id="bp-pub-desk-notes" role="list"></div>
@@ -624,7 +622,7 @@
     <nav class="bp-pub-bottom" aria-label="Principal">
       <button type="button" class="bp-pub-nav-item is-active" data-pub-nav="explorar"><span class="bp-pub-tab-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 10.5L12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1v-9.5z"/></svg></span><span>Explorar</span></button>
       <button type="button" class="bp-pub-nav-item" data-pub-nav="chat"><span class="bp-pub-tab-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 6h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H9l-4 3v-3H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/></svg></span><span>Chat</span></button>
-      <button type="button" class="bp-pub-nav-item" data-pub-nav="notificacoes"><span class="bp-pub-tab-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3a6 6 0 0 1 6 6v3.5l1.5 2.5H4.5L6 12.5V9a6 6 0 0 1 6-6z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg></span><span>Alertas</span></button>
+      <button type="button" class="bp-pub-nav-item" data-pub-nav="notificacoes"><span class="bp-pub-tab-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3a6 6 0 0 1 6 6v3.5l1.5 2.5H4.5L6 12.5V9a6 6 0 0 1 6-6z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg></span><span style="display:inline-flex; align-items:center; gap:6px;"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg> Alertas</span></button>
       <button type="button" class="bp-pub-nav-item" data-pub-nav="conta"><span class="bp-pub-tab-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="9" r="3.5"/><path d="M5 19.5c1.5-3 4-4.5 7-4.5s5.5 1.5 7 4.5"/></svg></span><span>Perfil</span></button>
     </nav>
   </div>
@@ -2202,8 +2200,8 @@
   <script src="src/modules/notificacoes/push.js?v=20260830-m6"></script>
   <script src="src/app/ui-coordinator.js?v=20260830-e7"></script>
   <script src="src/app/boot-migrations.js?v=20260830-e83"></script>
-    <script src="src/modules/publico/publico-data.js?v=20261205-desk3"></script>
-  <script src="src/modules/publico/publico-shell.js?v=20261205-f2desk"></script>
+    <script src="src/modules/publico/publico-data.js?v=1796519148"></script>
+  <script src="src/modules/publico/publico-shell.js?v=1796519148"></script>
   <script src="src/app/main.js?v=20261125-resume2"></script>
 
 

@@ -642,13 +642,7 @@ html.bp-publico-mode body {
   line-height: 1.4;
 }
 
-.bp-pub-explore-title {
-  margin: 0 0 6px;
-  font-size: 1.375rem;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  color: #1c1917;
-}
+
 
 .bp-pub-explore-sub {
   margin: 0 0 18px;
@@ -1069,13 +1063,7 @@ html.bp-publico-mode body {
 
 
 /* Etapa 1 — Chat / Notificações / Conta (mínimo) */
-.bp-pub-screen-title {
-  margin: 0 12px 12px;
-  font-size: 1.25rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: #1c1917;
-}
+
 .bp-pub-muted {
   margin: 0 12px 16px;
   font-size: 0.875rem;
@@ -1468,17 +1456,11 @@ html.bp-publico-mode body {
 .bp-pf {
   max-width: 480px;
   margin: 0 auto;
-  padding: 8px 0 96px;
-  background: #faf9f7;
+  padding: 0 0 96px;
+  background: var(--bg-soft);
   min-height: 100%;
 }
-.bp-pf-title {
-  margin: 4px 16px 16px;
-  font-size: 1.5rem;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  color: #1c1917;
-}
+
 .bp-pf-hero {
   display: flex;
   flex-direction: column;
@@ -1704,18 +1686,8 @@ html.bp-publico-mode body {
 .bp-wa-list-head {
   padding: 4px 4px 14px;
 }
-.bp-wa-list-title {
-  margin: 0;
-  font-size: 1.25rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: #1c1917;
-}
-.bp-wa-list-sub {
-  margin: 4px 0 0;
-  font-size: 0.8125rem;
-  color: rgba(28, 25, 23, 0.5);
-}
+
+
 
 .bp-pub-chat-lista {
   max-width: 720px;
@@ -1744,4 +1716,452 @@ html.bp-publico-mode body {
   #publico-view[data-pub-mode="alertas"] .bp-pub-right-notes {
     display: none !important;
   }
+}
+
+
+/* =========================================================
+   VITALIDADE PROFISSIONAL (Fundo, Pesquisa e Cards)
+   ========================================================= */
+
+/* Fundo mais vivo (Gradiente subtil usando cores do sistema) */
+.bp-pub-main-inner {
+  background: linear-gradient(180deg, var(--bg-soft) 0%, var(--card-white) 100%);
+}
+
+/* Barra de Pesquisa (Composer) mais vibrante e com transição suave */
+.bp-pub-composer {
+  background: var(--card-white);
+  border: 1px solid var(--border-soft);
+  box-shadow: var(--shadow-rest);
+  transition: box-shadow 0.3s ease, border-color 0.3s ease, transform 0.2s ease;
+}
+.bp-pub-composer:focus-within {
+  box-shadow: 0 8px 24px rgba(183,121,31,0.15);
+  border-color: var(--gold);
+  transform: translateY(-1px);
+}
+
+/* Cards do Feed com destaque profissional e hover elegante */
+.pub-card {
+  background: var(--card-white);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 4px 12px rgba(28,25,23,0.04), 0 1px 2px rgba(28,25,23,0.02);
+  border: 1px solid rgba(28,25,23,0.04);
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease, border-color 0.3s ease;
+  overflow: hidden;
+}
+.pub-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 32px rgba(28,25,23,0.08), 0 4px 8px rgba(28,25,23,0.04);
+  border-color: rgba(183,121,31,0.2);
+}
+
+/* Botões dos Cards com hover */
+.pub-card .btn-primary {
+  transition: background 0.2s, box-shadow 0.2s;
+}
+.pub-card .btn-primary:hover {
+  box-shadow: 0 4px 12px rgba(183,121,31,0.3);
+}
+
+
+/* =========================================================
+   HERO IMAGE & DETALHES (Página do Salão)
+   ========================================================= */
+.pub-hero {
+  position: relative;
+  width: 100%;
+  height: 280px;
+  background: var(--gold-50);
+  background-size: cover;
+  background-position: center;
+}
+.pub-hero-back {
+  position: absolute;
+  top: 16px; left: 16px;
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  background: rgba(0,0,0,0.4);
+  backdrop-filter: blur(4px);
+  border: none;
+  color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  z-index: 10;
+  transition: background 0.2s;
+}
+.pub-hero-back:hover { background: rgba(0,0,0,0.6); }
+.pub-hero-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(0,0,0,0.85) 0%, transparent 65%);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 24px;
+}
+
+@media (min-width: 900px) { 
+  .pub-hero { height: 350px; }
+}
+
+.pub-sticky-action {
+  position: fixed; bottom: 56px; left: 0; right: 0;
+  background: var(--bg-soft); padding: 16px;
+  border-top: 1px solid var(--border-soft); z-index: 100;
+}
+@media (min-width: 900px) { .pub-sticky-action { bottom: 0; } }
+.pub-sticky-inner { max-width: 600px; margin: 0 auto; }
+
+
+/* =========================================================
+   GALERIA DE PUBLICAÇÕES (Feed de Fotos)
+   ========================================================= */
+.pub-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.pub-gallery-item {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--bg-soft);
+  cursor: pointer;
+}
+.pub-gallery-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.3s ease;
+}
+.pub-gallery-item:hover img {
+  transform: scale(1.05);
+}
+
+
+/* =========================================================
+   WIZARD DE AGENDAMENTO (3 PASSOS)
+   ========================================================= */
+.pub-stepper {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 24px; position: relative; max-width: 240px; margin-left: auto; margin-right: auto;
+}
+.pub-stepper::before {
+  content: ''; position: absolute; top: 50%; left: 0; right: 0; height: 2px;
+  background: var(--border-soft); z-index: 1; transform: translateY(-50%);
+}
+.pub-step-dot {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: var(--card-white); border: 2px solid var(--border-soft);
+  color: var(--text-secondary); font-weight: 700; font-size: 0.875rem;
+  display: flex; align-items: center; justify-content: center;
+  position: relative; z-index: 2; transition: all 0.3s;
+}
+.pub-step-dot.active { border-color: var(--gold); background: var(--gold); color: #fff; }
+.pub-step-dot.done { border-color: var(--gold); background: var(--gold-50); color: var(--gold); }
+
+.pub-form-step { display: none; animation: bp-fade-in 0.3s ease; }
+.pub-form-step.active { display: block; }
+@keyframes bp-fade-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+/* Sticky Action */
+.pub-sticky-action {
+  position: fixed; bottom: 56px; left: 0; right: 0;
+  background: var(--bg-soft); padding: 16px;
+  border-top: 1px solid var(--border-soft); z-index: 100;
+}
+@media (min-width: 900px) { .pub-sticky-action { bottom: 0; } }
+.pub-sticky-inner { max-width: 600px; margin: 0 auto; }
+
+/* Erros de Input */
+.input-field.has-error { border-color: var(--red) !important; background: var(--card-white) !important; box-shadow: 0 0 0 1px var(--red) !important; }
+
+
+/* Fix para o Botão Voltar (Sem bordas nativas do browser) */
+.bp-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  font-weight: 600;
+  padding: 8px 0;
+  margin-bottom: 16px;
+  transition: color 0.2s;
+}
+.bp-back-btn:hover { color: var(--text-primary); }
+.bp-back-btn svg { width: 16px; height: 16px; }
+
+/* Mensagens de Erro Inline */
+.input-error {
+  color: var(--red);
+  font-size: 0.75rem;
+  margin-top: 4px;
+  display: none;
+  font-weight: 500;
+}
+.input-field.has-error {
+  border-color: var(--red) !important;
+  background: var(--card-white) !important;
+  box-shadow: 0 0 0 1px var(--red) !important;
+}
+
+
+/* =========================================================
+   GESTÃO DE AGENDAMENTO (TICKET PROFISSIONAL)
+   ========================================================= */
+
+/* Header da Thread */
+.pub-thread-header {
+  display: flex; align-items: center; gap: 12px;
+  padding: 16px; background: var(--card-white);
+  border-bottom: 1px solid var(--border-soft);
+}
+.pub-thread-avatar {
+  width: 44px; height: 44px; border-radius: 50%;
+  background: var(--gold-50); color: var(--gold-900);
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 1.1rem; flex-shrink: 0;
+}
+
+/* Badge de Status */
+.pub-status-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 12px; border-radius: 99px;
+  font-size: 0.75rem; font-weight: 700; margin-bottom: 16px;
+}
+.pub-status-dot { width: 6px; height: 6px; border-radius: 50%; }
+.status-pendente { background: var(--gold-50); color: var(--gold-900); }
+.status-pendente .pub-status-dot { background: var(--gold); }
+.status-confirmado { background: #e6f4ea; color: #18794E; }
+.status-confirmado .pub-status-dot { background: #18794E; }
+.status-cancelado { background: #fef3f2; color: #B42318; }
+.status-cancelado .pub-status-dot { background: #B42318; }
+
+/* O Ticket (Cartão do Agendamento) */
+.pub-ticket {
+  background: var(--card-white); border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-rest); border: 1px solid var(--border-soft);
+  padding: 20px; margin-bottom: 24px; position: relative;
+}
+/* Linha pontilhada interior */
+.pub-ticket::after {
+  content: ''; position: absolute; left: 0; right: 0; top: 60px;
+  border-top: 1px dashed var(--border-soft);
+}
+.pub-ticket-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; position: relative; z-index: 2; background: var(--card-white); }
+.pub-ticket-foot { display: flex; gap: 24px; position: relative; z-index: 2; background: var(--card-white); padding-top: 8px; }
+
+/* Ações do Ticket (Editar / Cancelar) */
+.pub-ticket-actions { display: flex; gap: 12px; margin-bottom: 32px; }
+
+/* Caixa de Avisos */
+.pub-alert-box {
+  background: var(--bg-soft); border-radius: var(--radius-md);
+  padding: 16px; border: 1px solid var(--border-soft);
+}
+
+/* Botão de Voltar Customizado (Thread) */
+.pub-thread-back {
+  background: transparent; border: none; cursor: pointer;
+  color: var(--text-primary); display: flex; align-items: center;
+  padding: 0; margin-right: 4px;
+}
+.pub-thread-back svg { width: 24px; height: 24px; }
+
+
+
+
+/* =========================================================
+   NOTIFICAÇÕES (Persistência + Identidade Nativa)
+   ========================================================= */
+.pub-notif-list { display: flex; flex-direction: column; gap: 12px; }
+.pub-notif-card {
+  display: flex; align-items: flex-start; gap: 16px;
+  background: var(--card-white); border-radius: var(--radius-lg);
+  padding: 16px; box-shadow: var(--shadow-rest);
+  border: 1px solid var(--border-soft); cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.pub-notif-card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(28,25,23,0.06); }
+.pub-notif-card.is-unread { border-left: 3px solid var(--gold); }
+.pub-notif-icon {
+  width: 40px; height: 40px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.pub-notif-icon.status-pendente { background: var(--gold-50); color: var(--gold-900); }
+.pub-notif-icon.status-confirmado { background: #e6f4ea; color: #18794E; }
+.pub-notif-icon.status-cancelado { background: #fef3f2; color: #B42318; }
+.pub-notif-content { flex: 1; min-width: 0; }
+.pub-notif-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+.pub-notif-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--gold); margin-left: 6px; vertical-align: middle; }
+
+
+/* =========================================================
+   MODAIS NATIVOS (Perfil) — padrão BeautyPro
+   ========================================================= */
+.modal-overlay.pub-modal {
+  position: fixed; inset: 0;
+  background: rgba(20, 17, 15, 0.5);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  display: flex; align-items: flex-end; justify-content: center;
+  z-index: 9999;
+  opacity: 0; transition: opacity 0.3s ease;
+}
+.modal-overlay.pub-modal.active { opacity: 1; }
+.modal-overlay.pub-modal .modal-sheet {
+  background: var(--card-white);
+  width: 100%; max-width: 600px;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  padding: 24px;
+  max-height: 90vh;
+  overflow-y: auto;
+  transform: translateY(100%);
+  transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.1);
+}
+.modal-overlay.pub-modal.active .modal-sheet { transform: translateY(0); }
+
+@media (min-width: 640px) {
+  .modal-overlay.pub-modal { align-items: center; }
+  .modal-overlay.pub-modal .modal-sheet {
+    border-radius: var(--radius-lg);
+    transform: translateY(20px) scale(0.95);
+  }
+  .modal-overlay.pub-modal.active .modal-sheet { transform: translateY(0) scale(1); }
+}
+
+.modal-overlay.pub-modal .modal-title {
+  font-family: var(--font-sans);
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  margin-bottom: 20px;
+}
+
+.modal-overlay.pub-modal .modal-actions {
+  display: flex; gap: 12px; margin-top: 24px;
+}
+.modal-overlay.pub-modal .modal-actions .btn { flex: 1; }
+
+/* Erros inline nos modais */
+.input-error {
+  color: var(--red);
+  font-size: 0.75rem;
+  margin-top: 4px;
+  font-weight: 500;
+}
+
+
+
+
+
+
+
+
+/* =========================================================
+   SIDEBAR DESTAQUE (Mensagens + Alertas)
+   ========================================================= */
+.bp-pub-desk-chat.has-pending {
+  background: rgba(212, 175, 55, 0.06);
+}
+.bp-pub-desk-chat-av {
+  position: relative;
+}
+.bp-pub-desk-chat-dot {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--gold);
+  border: 2px solid var(--card-white);
+  box-shadow: 0 0 0 1px var(--gold);
+}
+.bp-pub-desk-chat-badge {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--gold);
+  color: #fff;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+.bp-pub-desk-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 8px;
+  border-radius: 10px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  color: #1c1917;
+  width: 100%;
+  transition: background 0.2s ease;
+}
+.bp-pub-desk-note:hover {
+  background: rgba(28, 25, 23, 0.04);
+}
+.bp-pub-desk-note.is-pending {
+  background: rgba(212, 175, 55, 0.04);
+}
+.bp-pub-desk-note.is-cancelled {
+  background: rgba(180, 35, 24, 0.04);
+}
+.bp-pub-desk-note-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.bp-pub-desk-note.is-pending .bp-pub-desk-note-icon {
+  background: var(--gold-50);
+  color: var(--gold-900);
+}
+.bp-pub-desk-note.is-confirmed .bp-pub-desk-note-icon {
+  background: #e6f4ea;
+  color: #18794E;
+}
+.bp-pub-desk-note.is-cancelled .bp-pub-desk-note-icon {
+  background: #fef3f2;
+  color: #B42318;
+}
+.bp-pub-desk-note-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.bp-pub-desk-note-t {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+.bp-pub-desk-note-b {
+  font-size: 0.75rem;
+  color: rgba(28, 25, 23, 0.5);
+  line-height: 1.35;
 }

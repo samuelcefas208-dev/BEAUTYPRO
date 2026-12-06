@@ -221,6 +221,52 @@
    * Cria pedido local. Futuro: POST edge/table agendamentos estado=pedido.
    * Validação: campos obrigatórios; salão e serviço existem.
    */
+  
+  var STORAGE_NOTIFS = 'bp_publico_notifs_v1';
+
+  function getNotifs() {
+    return Promise.resolve(readJson(STORAGE_NOTIFS, []));
+  }
+
+  function addNotif(notif) {
+    var list = readJson(STORAGE_NOTIFS, []);
+    if (!Array.isArray(list)) list = [];
+    list.unshift({
+      id: 'notif-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+      createdAt: new Date().toISOString(),
+      read: false,
+      tipo: notif.tipo || 'info',
+      titulo: notif.titulo || '',
+      corpo: notif.corpo || '',
+      salaoId: notif.salaoId || '',
+      pedidoId: notif.pedidoId || ''
+    });
+    if (list.length > 50) list = list.slice(0, 50);
+    writeJson(STORAGE_NOTIFS, list);
+    return Promise.resolve({ ok: true });
+  }
+
+  function markNotifRead(notifId) {
+    var list = readJson(STORAGE_NOTIFS, []);
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === notifId) { list[i].read = true; break; }
+    }
+    writeJson(STORAGE_NOTIFS, list);
+    return Promise.resolve({ ok: true });
+  }
+
+  function markAllNotifsRead() {
+    var list = readJson(STORAGE_NOTIFS, []);
+    list.forEach(function (n) { n.read = true; });
+    writeJson(STORAGE_NOTIFS, list);
+    return Promise.resolve({ ok: true });
+  }
+
+  function clearNotifs() {
+    try { localStorage.removeItem(STORAGE_NOTIFS); } catch (e) {}
+    return Promise.resolve({ ok: true });
+  }
+
   function createPedido(payload) {
     return getSalaoPublico(payload && payload.salaoId).then(function (salao) {
       if (!salao) {
@@ -282,6 +328,15 @@
       perfil.nome = nome;
       perfil.telefone = tel;
       writeJson(STORAGE_PERFIL, perfil);
+      
+      addNotif({
+        tipo: 'pedido',
+        titulo: 'Pedido Enviado · ' + salao.nome,
+        corpo: serv.nome + ' · ' + dataStr + ' ' + hora,
+        salaoId: salao.id,
+        pedidoId: pedido.id
+      });
+      
       return { ok: true, pedido: pedido };
     });
   }
@@ -328,6 +383,42 @@
     return Promise.resolve({ ok: true });
   }
 
+  
+  function cancelPedido(pedidoId) {
+    var list = readJson(STORAGE_PEDIDOS, []);
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === pedidoId) {
+        list[i].status = 'cancelado';
+        writeJson(STORAGE_PEDIDOS, list);
+        if (typeof addNotif === 'function') {
+          addNotif({
+            tipo: 'cancelado',
+            titulo: 'Pedido Cancelado · ' + (list[i].salaoNome || 'Salão'),
+            corpo: (list[i].servicoNome || '') + ' · ' + (list[i].data || ''),
+            salaoId: list[i].salaoId,
+            pedidoId: pedidoId
+          });
+        }
+        return Promise.resolve({ ok: true });
+      }
+    }
+    return Promise.resolve({ ok: false, message: 'Pedido não encontrado.' });
+  }
+
+  function updatePedido(pedidoId, newData) {
+    var list = readJson(STORAGE_PEDIDOS, []);
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === pedidoId) {
+        Object.assign(list[i], newData);
+        list[i].status = 'pendente';
+        list[i].updatedAt = new Date().toISOString();
+        writeJson(STORAGE_PEDIDOS, list);
+        return Promise.resolve({ ok: true });
+      }
+    }
+    return Promise.resolve({ ok: false, message: 'Pedido não encontrado.' });
+  }
+
   global.BPPublicoData = {
     listSaloesPublicos: listSaloesPublicos,
     getSalaoPublico: getSalaoPublico,
@@ -339,6 +430,13 @@
     getPerfilCliente: getPerfilCliente,
     savePerfilCliente: savePerfilCliente,
     clearPerfilCliente: clearPerfilCliente,
+    cancelPedido: cancelPedido,
+    updatePedido: updatePedido,
+    getNotifs: getNotifs,
+    addNotif: addNotif,
+    markNotifRead: markNotifRead,
+    markAllNotifsRead: markAllNotifsRead,
+    clearNotifs: clearNotifs,
     _fixtures: FIXTURES
   };
 })(typeof window !== 'undefined' ? window : globalThis);

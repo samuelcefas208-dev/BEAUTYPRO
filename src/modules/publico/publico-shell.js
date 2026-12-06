@@ -223,28 +223,28 @@
         ? '<img src="' + esc(s.fotoUrl) + '" alt="" loading="lazy" />'
         : '<div class="bp-pub-post-ph"><span>' + initial + '</span></div>') +
       '</div>' +
-      '<div class="bp-pub-post-cta">' +
-      '<button type="button" class="bp-pub-cta-sec" data-open-chat="' +
-      esc(s.id) +
-      '">Contactar</button>' +
-      '<button type="button" class="bp-pub-cta-pri" data-open-salao="' +
-      esc(s.id) +
-      '">Ver salão</button>' +
-      '<span class="bp-pub-post-alcance" title="Alcance potencial">Alcance ' +
-      esc(String(alcance)) +
-      '</span>' +
-      '</div></article>'
+      '<div class="bp-pub-post-cta" style="display:flex; gap:8px; align-items:center; padding:12px 16px 16px;">' +
+      '<a href="https://wa.me/' + esc(s.whatsapp || '') + '" target="_blank" rel="noopener" class="btn btn-secondary" style="width:44px; height:44px; padding:0; flex-shrink:0; color:#25D366; border-color:rgba(37,211,102,0.3);" title="WhatsApp">' +
+      '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L0 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>' +
+      '</a>' +
+      '<button type="button" class="btn btn-primary" style="flex:1;" data-go-agendar="' + esc(s.id) + '">Agendar</button>' +
+      '<button type="button" class="btn btn-secondary" style="flex:1;" data-open-salao="' + esc(s.id) + '">Ver empresa</button>' +
+      "</div></article>"
     );
   }
 
   function mountExplore(main, data) {
+    if (window._bpPubPlaceholderInterval) { clearInterval(window._bpPubPlaceholderInterval); }
     main.innerHTML =
+      
+      '<header style="padding-bottom:16px; margin-bottom:16px; border-bottom:1px solid var(--border-soft);">' +
+      '<h1 class="text-title" style="margin:0 0 4px 0; font-size:1.5rem;">Explorar</h1>' +
+      '<p class="text-body-sm" style="margin:0; color:var(--text-secondary);">Encontre o seu próximo momento</p>' +
+      '</header>' +
       '<div class="bp-pub-main-inner bp-pub-explore">' +
       '<div class="bp-pub-composer">' +
-      '<div class="bp-pub-composer-av" aria-hidden="true">B</div>' +
-      '<button type="button" class="bp-pub-composer-field" id="bp-pub-q-open">' +
-      '<span id="bp-pub-q-label">O que procura?</span></button>' +
-      '<input type="search" id="bp-pub-q" class="bp-pub-composer-input" placeholder="O que procura?" autocomplete="off" hidden />' +
+      '<input type="search" id="bp-pub-q" class="bp-pub-composer-input" placeholder="O que procura?" autocomplete="off" style="flex:1; border:0; background:transparent; outline:none;" />' +
+      '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" stroke-width="2" style="flex-shrink:0; margin-left:8px;"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>' +
       '</div>' +
       '<div class="bp-pub-stories" id="bp-pub-stories" role="list" aria-label="Salões"></div>' +
       '<div class="bp-pub-feed" id="bp-pub-list"></div>' +
@@ -297,6 +297,30 @@
     }
 
     var qInput = qs('#bp-pub-q', main);
+    if (qInput) {
+      var frases = [
+        "Corte de cabelo...",
+        "Manicure e Pedicure...",
+        "Massagens relaxantes...",
+        "Barbearia premium...",
+        "Spa e estética..."
+      ];
+      var fraseIndex = 0;
+      if (!qInput.value) qInput.placeholder = frases[0];
+      
+      window._bpPubPlaceholderInterval = setInterval(function() {
+        if (!document.body.contains(qInput)) { clearInterval(window._bpPubPlaceholderInterval); return; }
+        if (qInput === document.activeElement || qInput.value) return;
+        
+        fraseIndex = (fraseIndex + 1) % frases.length;
+        qInput.style.transition = 'opacity 0.2s ease';
+        qInput.style.opacity = '0.5';
+        setTimeout(function() {
+          qInput.placeholder = frases[fraseIndex];
+          qInput.style.opacity = '1';
+        }, 200);
+      }, 3000);
+    }
     var qOpen = qs('#bp-pub-q-open', main);
     var deskQ = document.getElementById('bp-pub-desk-q');
     try {
@@ -308,18 +332,9 @@
       }
       if (deskQ && qInput && qInput.value && !deskQ.value) deskQ.value = qInput.value;
     } catch (err) {}
-    if (qOpen && qInput) {
-      qOpen.addEventListener('click', function () {
-        qOpen.hidden = true;
-        qInput.hidden = false;
-        qInput.focus();
-      });
-      qInput.addEventListener('blur', function () {
-        if (!qInput.value) {
-          qInput.hidden = true;
-          qOpen.hidden = false;
-        }
-      });
+    if (qInput) {
+      // qOpen removido - input sempre visível
+      // blur removido - input sempre visível
       var debounce;
       qInput.addEventListener('input', function () {
         clearTimeout(debounce);
@@ -358,6 +373,11 @@
         setHash({ name: 'chat', salaoId: chatBtn.getAttribute('data-open-chat') });
         return;
       }
+      var agBtn = e.target.closest && e.target.closest('[data-go-agendar]');
+      if (agBtn) {
+        setHash({ name: 'agendar', id: agBtn.getAttribute('data-go-agendar') });
+        return;
+      }
       var openBtn = e.target.closest && e.target.closest('[data-open-salao]');
       if (openBtn) {
         setHash({ name: 'salao', id: openBtn.getAttribute('data-open-salao') });
@@ -374,96 +394,78 @@
   }
 
   function mountSalao(main, data, id) {
-    main.innerHTML =
-      '<div class="bp-pub-main-inner bp-pub-detail"><p class="bp-pub-status">A carregar…</p></div>';
+    main.innerHTML = '<div class="bp-pub-main-inner"><p class="text-body text-center" style="padding:40px;">A carregar salão…</p></div>';
+    
     data.getSalaoPublico(id).then(function (s) {
       if (!s) {
-        main.innerHTML =
-          '<div class="bp-pub-main-inner bp-pub-detail">' +
-          '<button type="button" class="bp-pub-back" data-go="explorar" class="bp-pub-navlink">Explorar</button>' +
-          '<p class="bp-pub-empty">Este salão não está disponível.</p></div>';
-        bindDetailNav(main);
-        return;
+        main.innerHTML = '<div class="bp-pub-main-inner"><button type="button" class="bp-back-btn" data-go="explorar">Voltar</button><p class="text-body">Este salão não está disponível.</p></div>';
+        bindDetailNav(main); return;
       }
-      var servHtml = (s.servicos || [])
-        .map(function (sv) {
-          return (
-            '<li class="bp-pub-svc">' +
-            '<span class="bp-pub-svc-nome">' +
-            esc(sv.nome) +
-            '</span>' +
-            '<span class="bp-pub-svc-preco">' +
-            esc(data.formatPreco(sv.preco)) +
-            '</span></li>'
-          );
-        })
-        .join('');
-      var profHtml = (s.profissionais || [])
-        .map(function (p) {
-          return (
-            '<li class="bp-pub-prof">' +
-            '<span class="bp-pub-prof-nome">' +
-            esc(p.nome) +
-            '</span>' +
-            '<span class="bp-pub-prof-esp">' +
-            esc(p.especialidade || '') +
-            '</span></li>'
-          );
-        })
-        .join('');
-      var telLink = s.telefone
-        ? '<a class="bp-pub-contact" href="tel:' +
-          esc(s.telefone.replace(/\s/g, '')) +
-          '">Ligar</a>'
-        : '';
-      var waLink = s.whatsapp
-        ? '<a class="bp-pub-contact" href="https://wa.me/' +
-          esc(s.whatsapp) +
-          '" target="_blank" rel="noopener">WhatsApp</a>'
-        : '';
+      
+      var initial = esc((s.nome || "?").charAt(0).toUpperCase());
+      var heroBg = s.fotoUrl 
+        ? 'background-image: url(' + String.fromCharCode(39) + esc(s.fotoUrl) + String.fromCharCode(39) + '); background-size: cover; background-position: center;' 
+        : 'background: linear-gradient(135deg, var(--gold), var(--gold-900));';
+
+      var backSvg = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>';
+
+      
+      
+      
+      
+      var telLink = s.telefone ? '<a class="btn btn-secondary" style="flex:1;" href="tel:' + esc(String(s.telefone).replace(/[ ]/g, "")) + '"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:6px;"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>Ligar</a>' : "";
+      var waLink = s.whatsapp ? '<a class="btn btn-secondary" style="flex:1; color:#25D366;" href="https://wa.me/' + esc(s.whatsapp) + '" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="margin-right:6px;"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L0 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>WhatsApp</a>' : "";
+        
+
+      var galeria = s.galeria || [
+        "https://images.unsplash.com/photo-1560066984-138dadb4c035?w=400&q=80",
+        "https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?w=400&q=80",
+        "https://images.unsplash.com/photo-1522337660859-02fbefca4702?w=400&q=80",
+        "https://images.unsplash.com/photo-1585747860715-2ba37e788b70?w=400&q=80"
+      ];
+      var galeriaHtml = galeria.map(function(url) {
+        return '<div class="pub-gallery-item"><img src="' + esc(url) + '" alt="Publicação do salão" /></div>';
+      }).join("");
+
       main.innerHTML =
-        '<div class="bp-pub-main-inner bp-pub-detail">' +
-        '<button type="button" class="bp-pub-back" data-go="explorar" class="bp-pub-navlink">Explorar</button>' +
-        '<header class="bp-pub-detail-head">' +
-        '<h1 class="bp-pub-explore-title">' +
-        esc(s.nome) +
-        '</h1>' +
-        '<p class="bp-pub-card-meta">' +
-        esc(s.zona) +
-        (s.cidade ? ' · ' + esc(s.cidade) : '') +
-        '</p>' +
-        (s.resumo
-          ? '<p class="bp-pub-explore-sub">' + esc(s.resumo) + '</p>'
-          : '') +
-        '</header>' +
-        '<section class="bp-pub-block">' +
-        '<h2 class="bp-pub-block-title">Local e horário</h2>' +
-        (s.morada ? '<p class="bp-pub-line">' + esc(s.morada) + '</p>' : '') +
-        (s.horario
-          ? '<p class="bp-pub-line">' + esc(s.horario) + '</p>'
-          : '') +
-        '<div class="bp-pub-contacts">' +
-        telLink +
-        waLink +
-        '</div></section>' +
-        '<section class="bp-pub-block">' +
-        '<h2 class="bp-pub-block-title">Serviços</h2>' +
-        '<ul class="bp-pub-svc-list">' +
-        (servHtml || '<li class="bp-pub-line">Sem serviços listados.</li>') +
-        '</ul></section>' +
-        '<section class="bp-pub-block">' +
-        '<h2 class="bp-pub-block-title">Equipa</h2>' +
-        '<ul class="bp-pub-prof-list">' +
-        (profHtml || '<li class="bp-pub-line">Equipa a anunciar em breve.</li>') +
-        '</ul></section>' +
-        '<div class="bp-pub-detail-cta">' +
-        '<button type="button" class="btn btn-primary btn-block" data-go-agendar="' +
-        esc(s.id) +
-        '">Agendar</button>' +
+        '<div class="bp-pub-main-inner" style="padding:0; padding-bottom:100px;">' +
+        
+        '<div class="pub-hero" style="' + heroBg + '">' +
+        '<button type="button" class="pub-hero-back" data-go="explorar">' + backSvg + '</button>' +
+        '<div class="pub-hero-overlay">' +
+        '<h1 class="text-display-lg" style="color:#fff; margin-bottom:4px; text-shadow:0 2px 4px rgba(0,0,0,0.5);">' + esc(s.nome) + '</h1>' +
+        '<p class="text-body-sm" style="color:rgba(255,255,255,0.9); text-transform:uppercase; letter-spacing:0.05em;">' + esc(s.zona) + (s.cidade ? " · " + esc(s.cidade) : "") + '</p>' +
+        '</div></div>' +
+
+        '<div style="padding:16px; margin-top:-16px; position:relative; z-index:2; border-radius:var(--radius-lg) var(--radius-lg) 0 0; background:var(--bg-soft);">' +
+        
+        (s.resumo ? '<p class="text-body" style="margin-bottom:24px;">' + esc(s.resumo) + '</p>' : '') +
+
+        '<div class="pub-card" style="padding:20px; margin-bottom:16px;">' +
+        '<h2 class="text-label" style="color:var(--gold); margin-bottom:16px;">Local e Contacto</h2>' +
+        '<div class="pub-row" style="border:none; padding:0 0 12px;"><span class="text-body-sm" style="color:var(--text-secondary);">Morada</span><span class="text-body-sm" style="font-weight:500; text-align:right;">' + esc(s.morada || "—") + '</span></div>' +
+        '<div class="pub-row" style="border:none; padding:0 0 16px;"><span class="text-body-sm" style="color:var(--text-secondary);">Horário</span><span class="text-body-sm" style="font-weight:500; text-align:right;">' + esc(s.horario || "—") + '</span></div>' +
+        '<div style="display:flex; gap:12px;">' + telLink + waLink + '</div></div>' +
+
+        // GALERIA DE PUBLICAÇÕES
+        '<div class="pub-card" style="padding:20px; margin-bottom:16px;">' +
+        '<h2 class="text-label" style="color:var(--gold); margin-bottom:16px;">Publicações</h2>' +
+        '<div class="pub-gallery-grid">' + galeriaHtml + '</div>' +
+        '</div>' +
+
+        
+
+        
+
+        '</div></div>' +
+
+        '<div class="pub-sticky-action"><div class="pub-sticky-inner">' +
+        '<button type="button" class="btn btn-primary btn-block" style="height:48px; font-size:1rem;" data-go-agendar="' + esc(s.id) + '">Agendar Horário</button>' +
         '</div></div>';
+        
       bindDetailNav(main);
     });
-    setNavActive('explorar');
+    setNavActive("explorar");
   }
 
   function bindDetailNav(main) {
@@ -496,155 +498,219 @@
   }
 
   function mountAgendar(main, data, salaoId) {
-    main.innerHTML =
-      '<div class="bp-pub-main-inner bp-pub-detail"><p class="bp-pub-status">A carregar…</p></div>';
-    Promise.all([data.getSalaoPublico(salaoId), data.getPerfilCliente()]).then(
-      function (pair) {
-        var s = pair[0];
-        var perfil = pair[1] || {};
-        if (!s) {
-          main.innerHTML =
-            '<div class="bp-pub-main-inner bp-pub-detail">' +
-            '<button type="button" class="bp-pub-back" data-go="explorar" class="bp-pub-navlink">Explorar</button>' +
-            '<p class="bp-pub-empty">Salão indisponível.</p></div>';
-          bindDetailNav(main);
-          return;
-        }
-        var optsServ = (s.servicos || [])
-          .map(function (sv) {
-            return (
-              '<option value="' +
-              esc(sv.id) +
-              '">' +
-              esc(sv.nome) +
-              ' — ' +
-              esc(data.formatPreco(sv.preco)) +
-              '</option>'
-            );
-          })
-          .join('');
-        var optsProf =
-          '<option value="">Sem preferência</option>' +
-          (s.profissionais || [])
-            .map(function (p) {
-              return (
-                '<option value="' +
-                esc(p.id) +
-                '">' +
-                esc(p.nome) +
-                (p.especialidade ? ' (' + esc(p.especialidade) + ')' : '') +
-                '</option>'
-              );
-            })
-            .join('');
-        main.innerHTML =
-          '<div class="bp-pub-main-inner bp-pub-detail">' +
-          '<button type="button" class="bp-pub-back" data-go-salao="' +
-          esc(s.id) +
-          '">← ' +
-          esc(s.nome) +
-          '</button>' +
-          '<h1 class="bp-pub-explore-title">Pedir horário</h1>' +
-          '<p class="bp-pub-explore-sub">O salão receberá o seu pedido. Confirmação sujeita a disponibilidade.</p>' +
-          '<form id="bp-pub-agendar-form" class="bp-pub-form" novalidate>' +
-          '<label class="bp-pub-field bp-pub-field--full"><span class="bp-pub-label">Serviço</span>' +
-          '<select id="bp-ag-servico" class="bp-pub-input" required><option value="">Seleccione</option>' +
-          optsServ +
-          '</select></label>' +
-          '<p class="bp-pub-field-err" id="err-servicoId" hidden></p>' +
-          '<label class="bp-pub-field bp-pub-field--full"><span class="bp-pub-label">Profissional</span>' +
-          '<select id="bp-ag-prof" class="bp-pub-input">' +
-          optsProf +
-          '</select></label>' +
-          '<div class="bp-pub-form-row">' +
-          '<label class="bp-pub-field"><span class="bp-pub-label">Data</span>' +
-          '<input type="date" id="bp-ag-data" class="bp-pub-input" required /></label>' +
-          '<label class="bp-pub-field"><span class="bp-pub-label">Hora</span>' +
-          '<input type="time" id="bp-ag-hora" class="bp-pub-input" required /></label>' +
-          '</div>' +
-          '<p class="bp-pub-field-err" id="err-data" hidden></p>' +
-          '<p class="bp-pub-field-err" id="err-hora" hidden></p>' +
-          '<label class="bp-pub-field bp-pub-field--full"><span class="bp-pub-label">O seu nome</span>' +
-          '<input type="text" id="bp-ag-nome" class="bp-pub-input" autocomplete="name" value="' +
-          esc(perfil.nome || '') +
-          '" /></label>' +
-          '<p class="bp-pub-field-err" id="err-clienteNome" hidden></p>' +
-          '<label class="bp-pub-field bp-pub-field--full"><span class="bp-pub-label">Telefone</span>' +
-          '<input type="tel" id="bp-ag-tel" class="bp-pub-input" autocomplete="tel" inputmode="tel" value="' +
-          esc(perfil.telefone || '') +
-          '" /></label>' +
-          '<p class="bp-pub-field-err" id="err-clienteTelefone" hidden></p>' +
-          '<label class="bp-pub-field bp-pub-field--full"><span class="bp-pub-label">Nota (opcional)</span>' +
-          '<textarea id="bp-ag-notas" class="bp-pub-input bp-pub-textarea" rows="2" maxlength="300"></textarea></label>' +
-          '<p class="bp-pub-form-banner" id="bp-ag-banner" hidden></p>' +
-          '<button type="submit" class="btn btn-primary btn-block" id="bp-ag-submit">Enviar pedido</button>' +
-          '</form></div>';
+    main.innerHTML = '<div class="bp-pub-main-inner"><p class="text-body text-center" style="padding:40px;">A carregar…</p></div>';
+    
+    Promise.all([data.getSalaoPublico(salaoId), data.getPerfilCliente()]).then(function (pair) {
+        var s = pair[0]; var perfil = pair[1] || {};
+        if (!s) { main.innerHTML = '<div class="bp-pub-main-inner"><button type="button" class="bp-back-btn" data-go="explorar">Voltar</button><p class="text-body">Salão indisponível.</p></div>'; bindDetailNav(main); return; }
+        
+        var optsServ = (s.servicos || []).map(function (sv) { return '<option value="' + esc(sv.id) + '">' + esc(sv.nome) + ' — ' + esc(data.formatPreco(sv.preco)) + '</option>'; }).join("");
+        var optsProf = '<option value="">Sem preferência</option>' + (s.profissionais || []).map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.nome) + '</option>'; }).join("");
 
-        var form = qs('#bp-pub-agendar-form', main);
-        main.onclick = function (e) {
-          var b = e.target.closest && e.target.closest('[data-go-salao]');
-          if (b) {
-            e.preventDefault();
-            setHash({ name: 'salao', id: b.getAttribute('data-go-salao') });
-          }
-        };
-        if (form) {
-          form.addEventListener('submit', function (e) {
-            e.preventDefault();
-            ['servicoId', 'data', 'hora', 'clienteNome', 'clienteTelefone'].forEach(
-              function (k) {
-                fieldErr('err-' + k, '');
-              }
-            );
-            var banner = qs('#bp-ag-banner', main);
-            if (banner) {
-              banner.hidden = true;
-              banner.textContent = '';
+        var backSvg = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>';
+
+        main.innerHTML =
+          '<div class="bp-pub-main-inner" style="padding:0; padding-bottom:120px;">' +
+          
+          // MINI HERO (Contexto do Salão)
+          '<div class="pub-hero" style="height:180px; ' + (s.fotoUrl ? 'background-image: url(' + String.fromCharCode(39) + esc(s.fotoUrl) + String.fromCharCode(39) + '); background-size: cover; background-position: center;' : 'background: linear-gradient(135deg, var(--gold), var(--gold-900));') + '">' +
+          '<button type="button" class="pub-hero-back" data-go-salao="' + esc(s.id) + '">' + backSvg + '</button>' +
+          '<div class="pub-hero-overlay" style="padding:16px;">' +
+          '<h2 class="text-title" style="color:#fff; margin-bottom:2px; text-shadow:0 1px 3px rgba(0,0,0,0.5);">' + esc(s.nome) + '</h2>' +
+          '<p class="text-caption" style="color:rgba(255,255,255,0.9);">' + esc(s.zona) + '</p>' +
+          '</div></div>' +
+
+          '<div style="padding:16px; margin-top:-16px; position:relative; z-index:2; border-radius:var(--radius-lg) var(--radius-lg) 0 0; background:var(--bg-soft);">' +
+          '<div class="pub-stepper" style="margin-top:8px;">' +
+          '<div class="pub-step-dot active" data-step="1">1</div>' +
+          '<div class="pub-step-dot" data-step="2">2</div>' +
+          '<div class="pub-step-dot" data-step="3">3</div>' +
+          '</div>' +
+
+          '<div class="pub-card" style="padding:24px;">' +
+          '<form id="bp-pub-agendar-form" novalidate>' +
+          
+          // PASSO 1
+          '<div class="pub-form-step active" data-step="1">' +
+          '<h2 class="text-title" style="margin-bottom:20px;">O que deseja fazer?</h2>' +
+          '<div class="input-group">' +
+          '<label class="input-label">Serviço *</label>' +
+          '<select id="bp-ag-servico" class="input-field" required><option value="">Seleccione...</option>' + optsServ + '</select>' +
+          '<p class="input-error" id="err-servico">Seleccione um serviço para continuar.</p>' +
+          '</div>' +
+          '<div class="input-group"><label class="input-label">Profissional</label><select id="bp-ag-prof" class="input-field">' + optsProf + '</select></div>' +
+          '</div>' +
+
+          // PASSO 2
+          '<div class="pub-form-step" data-step="2">' +
+          '<h2 class="text-title" style="margin-bottom:20px;">Quando prefere?</h2>' +
+          '<div class="input-group">' +
+          '<label class="input-label">Data *</label>' +
+          '<input type="date" id="bp-ag-data" class="input-field" required min="' + new Date().toISOString().split('T')[0] + '" />' +
+          '<p class="input-error" id="err-data">Escolha uma data válida.</p>' +
+          '</div>' +
+          '<div class="input-group">' +
+          '<label class="input-label">Hora *</label>' +
+          '<input type="time" id="bp-ag-hora" class="input-field" required />' +
+          '<p class="input-error" id="err-hora">Escolha uma hora.</p>' +
+          '</div>' +
+          '</div>' +
+
+          // PASSO 3
+          '<div class="pub-form-step" data-step="3">' +
+          '<h2 class="text-title" style="margin-bottom:20px;">Os seus dados</h2>' +
+          '<div class="input-group">' +
+          '<label class="input-label">Nome *</label>' +
+          '<input type="text" id="bp-ag-nome" class="input-field" value="' + esc(perfil.nome || "") + '" placeholder="O seu nome" required />' +
+          '<p class="input-error" id="err-clienteNome">Indique o seu nome.</p>' +
+          '</div>' +
+          '<div class="input-group">' +
+          '<label class="input-label">Telefone *</label>' +
+          '<input type="tel" id="bp-ag-tel" class="input-field" value="' + esc(perfil.telefone || "") + '" placeholder="+244 9XX XXX XXX" required />' +
+          '<p class="input-error" id="err-clienteTelefone">Indique um telefone válido.</p>' +
+          '</div>' +
+          '<div class="input-group"><label class="input-label">Nota (opcional)</label><textarea id="bp-ag-notas" class="input-field" rows="2"></textarea></div>' +
+          '</div>' + 
+          '</form></div></div>' +
+
+          '<div class="pub-sticky-action"><div class="pub-sticky-inner">' +
+          '<button type="button" class="btn btn-primary btn-block" id="bp-ag-next" style="height:48px; font-size:1rem;">Continuar</button>' +
+          '</div></div>';
+
+        var currentStep = 1;
+        var btnNext = qs("#bp-ag-next", main);
+        var steps = main.querySelectorAll('.pub-form-step');
+        var dots = main.querySelectorAll('.pub-step-dot');
+
+        function showError(inputId, errId) {
+            var el = document.getElementById(inputId);
+            var errEl = document.getElementById(errId);
+            if (el) el.classList.add('has-error');
+            if (errEl) errEl.style.display = 'block';
+        }
+
+        function clearErrors() {
+            main.querySelectorAll('.input-field').forEach(function(el){ el.classList.remove('has-error'); });
+            main.querySelectorAll('.input-error').forEach(function(el){ el.style.display = 'none'; });
+        }
+
+        function updateWizard() {
+          steps.forEach(function(el){ el.classList.toggle('active', parseInt(el.getAttribute('data-step')) === currentStep); });
+          dots.forEach(function(el){ var s = parseInt(el.getAttribute('data-step')); el.classList.toggle('active', s === currentStep); el.classList.toggle('done', s < currentStep); });
+          btnNext.innerHTML = currentStep === 3 ? 'Enviar Pedido' : 'Continuar';
+          clearErrors();
+        }
+
+        // Real-time: limpar erro ao digitar (nome e telefone)
+        var nomeInput = qs("#bp-ag-nome", main);
+        if (nomeInput) {
+          nomeInput.addEventListener('input', function() {
+            if (this.value.trim().length >= 3) {
+              this.classList.remove('has-error');
+              var err = document.getElementById('err-clienteNome');
+              if (err) err.style.display = 'none';
             }
-            var btn = qs('#bp-ag-submit', main);
-            if (btn) btn.disabled = true;
-            data
-              .createPedido({
-                salaoId: s.id,
-                servicoId: (qs('#bp-ag-servico', main) || {}).value,
-                profissionalId: (qs('#bp-ag-prof', main) || {}).value,
-                data: (qs('#bp-ag-data', main) || {}).value,
-                hora: (qs('#bp-ag-hora', main) || {}).value,
-                clienteNome: (qs('#bp-ag-nome', main) || {}).value,
-                clienteTelefone: (qs('#bp-ag-tel', main) || {}).value,
-                notas: (qs('#bp-ag-notas', main) || {}).value
-              })
-              .then(function (res) {
-                if (btn) btn.disabled = false;
+          });
+        }
+
+        var telInput = qs("#bp-ag-tel", main);
+        if (telInput) {
+          telInput.addEventListener('input', function() {
+            var digits = this.value.replace(/[^0-9]/g, '');
+            if (digits.length >= 9) {
+              this.classList.remove('has-error');
+              var err = document.getElementById('err-clienteTelefone');
+              if (err) err.style.display = 'none';
+            }
+          });
+        }
+
+        btnNext.onclick = function() {
+          var hasError = false;
+          clearErrors();
+
+          // PASSO 1: Serviço
+          if (currentStep === 1) {
+            if (!qs("#bp-ag-servico", main).value) { showError("bp-ag-servico", "err-servico"); hasError = true; }
+          }
+          
+          // PASSO 2: Data e Hora
+          if (currentStep === 2) {
+            if (!qs("#bp-ag-data", main).value) { showError("bp-ag-data", "err-data"); hasError = true; }
+            if (!qs("#bp-ag-hora", main).value) { showError("bp-ag-hora", "err-hora"); hasError = true; }
+          }
+          
+          // PASSO 3: Nome e Telefone (NOVA VALIDAÇÃO)
+          if (currentStep === 3) {
+            var nomeEl = qs("#bp-ag-nome", main);
+            var telEl = qs("#bp-ag-tel", main);
+            var nomeVal = nomeEl ? nomeEl.value.trim() : "";
+            var telVal = telEl ? telEl.value.trim() : "";
+            var telDigits = telVal.replace(/[^0-9]/g, "");
+            
+            if (nomeVal.length < 3) { 
+              showError("bp-ag-nome", "err-clienteNome"); 
+              hasError = true; 
+            }
+            if (telDigits.length < 9) { 
+              showError("bp-ag-tel", "err-clienteTelefone"); 
+              hasError = true; 
+            }
+          }
+
+          if (hasError) {
+            showToast("Por favor, corrija os campos destacados.", "err");
+            // Scroll automático para o primeiro campo com erro
+            var firstErr = main.querySelector('.input-field.has-error');
+            if (firstErr) {
+              firstErr.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              firstErr.focus({ preventScroll: true });
+            }
+            return;
+          }
+
+          // Avançar passo
+          if (currentStep < 3) {
+            currentStep++; updateWizard();
+          } else {
+            // SUBMIT FINAL
+            btnNext.disabled = true; btnNext.classList.add("is-loading");
+            
+            data.createPedido({
+                salaoId: s.id, servicoId: qs("#bp-ag-servico", main).value, profissionalId: qs("#bp-ag-prof", main).value,
+                data: qs("#bp-ag-data", main).value, hora: qs("#bp-ag-hora", main).value,
+                clienteNome: qs("#bp-ag-nome", main).value, clienteTelefone: qs("#bp-ag-tel", main).value, notas: qs("#bp-ag-notas", main).value,
+              }).then(function (res) {
+                btnNext.disabled = false; btnNext.classList.remove("is-loading");
+                
                 if (!res.ok) {
+                  showToast(res.message || "Verifique os dados.", "err");
                   if (res.erros) {
-                    Object.keys(res.erros).forEach(function (k) {
-                      fieldErr('err-' + k, res.erros[k]);
-                    });
-                  }
-                  if (banner) {
-                    banner.hidden = false;
-                    banner.textContent =
-                      res.message || 'Corrija os campos indicados.';
-                    banner.className = 'bp-pub-form-banner bp-pub-form-banner--err';
+                    if (res.erros.servicoId) { currentStep = 1; showError("bp-ag-servico", "err-servico"); }
+                    if (res.erros.data) { currentStep = 2; showError("bp-ag-data", "err-data"); }
+                    if (res.erros.hora) { currentStep = 2; showError("bp-ag-hora", "err-hora"); }
+                    if (res.erros.clienteNome) { currentStep = 3; showError("bp-ag-nome", "err-clienteNome"); }
+                    if (res.erros.clienteTelefone) { currentStep = 3; showError("bp-ag-tel", "err-clienteTelefone"); }
+                    updateWizard();
                   }
                   return;
                 }
-                setHash('pedidos');
-              })
-              .catch(function () {
-                if (btn) btn.disabled = false;
-                if (banner) {
-                  banner.hidden = false;
-                  banner.className = 'bp-pub-form-banner bp-pub-form-banner--err';
-                  banner.textContent = 'Não foi possível enviar. Tente de novo.';
-                }
+                
+                showToast("Pedido enviado com sucesso!", "success"); 
+                setTimeout(function(){ setHash("chat"); }, 800);
+              }).catch(function() {
+                btnNext.disabled = false; btnNext.classList.remove("is-loading"); 
+                showToast("Falha de rede. Tente novamente.", "err");
               });
-          });
-        }
-      }
-    );
-    setNavActive('explorar');
+          }
+        };
+        
+        main.onclick = function (e) { 
+          var b = e.target.closest && e.target.closest("[data-go-salao]"); 
+          if (b) { e.preventDefault(); setHash({ name: "salao", id: b.getAttribute("data-go-salao") }); } 
+        };
+      });
+    setNavActive("explorar");
   }
 
   function statusLabel(st) {
@@ -689,98 +755,116 @@
         }).length;
       }
 
-      /* —— Thread (conversa) —— */
+      /* —— Thread (Gestão de Pedido) —— */
       if (salaoId) {
         var salao = bySalao[salaoId] || { id: salaoId, nome: 'Salão' };
         var nome = salao.nome || 'Salão';
         var initial = (nome.charAt(0) || '?').toUpperCase();
-        var rows = pedidos.filter(function (p) {
-          return p.salaoId === salaoId;
-        });
-        var pend = pendingCount(salaoId);
-        var identity =
-          '<div class="bp-wa-id">' +
-          '<div class="bp-wa-id-av">' +
-          (salao.fotoUrl
-            ? '<img src="' + esc(salao.fotoUrl) + '" alt="" />'
-            : esc(initial)) +
-          '</div>' +
-          '<div class="bp-wa-id-text">' +
-          '<div class="bp-wa-id-name">' +
-          esc(nome) +
-          '</div>' +
-          '<div class="bp-wa-id-sub">' +
-          esc(
-            [salao.zona, salao.cidade].filter(Boolean).join(' · ') ||
-              'Salão BeautyPro'
-          ) +
-          (pend ? ' · ' + pend + ' pendente' + (pend > 1 ? 's' : '') : '') +
-          '</div></div>' +
-          '<button type="button" class="bp-wa-id-action" data-open-salao="' +
-          esc(salaoId) +
-          '">Perfil</button></div>';
+        var rows = pedidos.filter(function (p) { return p.salaoId === salaoId; });
+        
+        // Pega o pedido mais recente
+        var currentPedido = rows[0]; 
+        
+        var backSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>';
 
-        var msgs =
-          rows.length === 0
-            ? '<div class="bp-wa-empty" role="status">' +
-              '<p class="bp-wa-empty-text">Ainda sem mensagens — peça um horário ou envie contacto.</p>' +
-              '<button type="button" class="bp-pub-cta-pri bp-wa-empty-cta" data-open-salao="' +
-              esc(salaoId) +
-              '">Ver perfil do salão</button>' +
-              '<button type="button" class="bp-wa-empty-sec" data-go-explorar="">Explorar salões</button>' +
-              '</div>'
-            : rows
-                .map(function (p) {
-                  var st = statusLabel(p.status);
-                  var isPend = p.status === 'pendente';
-                  return (
-                    '<div class="bp-wa-msg' +
-                    (isPend ? ' is-pendente' : '') +
-                    '">' +
-                    '<div class="bp-wa-msg-card">' +
-                    '<div class="bp-wa-msg-st">' +
-                    esc(st) +
-                    '</div>' +
-                    '<div class="bp-wa-msg-body">' +
-                    esc(p.servicoNome || 'Pedido') +
-                    (p.profissionalNome
-                      ? '<span class="bp-wa-msg-dim"> · ' +
-                        esc(p.profissionalNome) +
-                        '</span>'
-                      : '') +
-                    '</div>' +
-                    '<div class="bp-wa-msg-time">' +
-                    esc(p.data || '') +
-                    ' · ' +
-                    esc(String(p.hora || '').slice(0, 5)) +
-                    '</div></div></div>'
-                  );
-                })
-                .join('');
-
-        main.innerHTML =
-          '<div class="bp-pub-chat-full">' +
-          '<div class="bp-wa-head">' +
-          '<button type="button" class="bp-wa-back" data-go-chat="lista" aria-label="Voltar à lista de conversas">‹</button>' +
-          identity +
-          '</div>' +
-          '<div class="bp-wa-stream">' +
-          msgs +
+        var headerHtml =
+          '<div class="pub-thread-header">' +
+          '<button type="button" class="pub-thread-back" data-go="chat">' + backSvg + '</button>' +
+          '<div class="pub-thread-avatar">' + esc(initial) + '</div>' +
+          '<div style="flex:1;">' +
+          '<div class="text-title" style="margin:0;">' + esc(nome) + '</div>' +
+          '<div class="text-caption" style="color:var(--text-secondary);">' + esc(salao.zona || '') + '</div>' +
           '</div></div>';
 
+        var contentHtml = '';
+        
+        if (!currentPedido) {
+          contentHtml =
+            '<div style="padding:48px 24px; text-align:center;">' +
+            '<p class="text-body" style="color:var(--text-secondary); margin-bottom:24px;">Ainda não tem pedidos neste salão.</p>' +
+            '<button type="button" class="btn btn-primary btn-block" data-go-salao="' + esc(salaoId) + '" style="max-width:240px; margin:0 auto;">Ver Salão e Agendar</button>' +
+            '</div>';
+        } else {
+          var st = currentPedido.status;
+          var stLabel = st === 'pendente' ? 'Aguarda Confirmação' : st === 'confirmado' ? 'Confirmado' : st === 'cancelado' ? 'Cancelado' : st;
+          var stClass = 'status-' + st;
+
+          contentHtml =
+            '<div style="padding:16px;">' +
+            
+            '<div class="pub-status-badge ' + stClass + '">' +
+            '<span class="pub-status-dot"></span>' + stLabel +
+            '</div>' +
+
+            '<div class="pub-ticket">' +
+            '<div class="pub-ticket-head">' +
+            '<div>' +
+            '<div class="text-label" style="color:var(--gold); margin-bottom:4px;">Serviço</div>' +
+            '<div class="text-title" style="margin:0;">' + esc(currentPedido.servicoNome) + '</div>' +
+            '<div class="text-caption" style="color:var(--text-secondary); margin-top:2px;">' + esc(currentPedido.profissionalNome || 'Qualquer profissional') + '</div>' +
+            '</div>' +
+            '<div style="text-align:right;">' +
+            '<div class="text-label" style="color:var(--text-secondary); margin-bottom:4px;">Preço</div>' +
+            '<div class="text-title" style="color:var(--gold); margin:0;">' + esc(data.formatPreco(currentPedido.servicoPreco)) + '</div>' +
+            '</div></div>' +
+
+            '<div class="pub-ticket-foot">' +
+            '<div>' +
+            '<div class="text-label" style="color:var(--text-secondary); margin-bottom:4px;">Data</div>' +
+            '<div class="text-body" style="font-weight:600;">' + esc(currentPedido.data) + '</div>' +
+            '</div>' +
+            '<div>' +
+            '<div class="text-label" style="color:var(--text-secondary); margin-bottom:4px;">Hora</div>' +
+            '<div class="text-body" style="font-weight:600;">' + esc(String(currentPedido.hora).slice(0,5)) + '</div>' +
+            '</div>' +
+            '</div></div>' +
+
+            (st !== 'cancelado' ? 
+              '<div class="pub-ticket-actions">' +
+              '<button type="button" class="btn btn-secondary" style="flex:1;" data-edit-pedido="' + esc(currentPedido.id) + '">Editar</button>' +
+              '<button type="button" class="btn btn-secondary" style="flex:1; color:var(--red); border-color:rgba(180,35,24,0.2);" data-cancel-pedido="' + esc(currentPedido.id) + '">Cancelar</button>' +
+              '</div>'
+            : '') +
+
+            '<h3 class="text-label" style="color:var(--text-secondary); margin-bottom:12px;">Avisos do Salão</h3>' +
+            '<div class="pub-alert-box">' +
+            '<p class="text-body-sm" style="margin:0; color:var(--text-secondary); font-style:italic;">Ainda não existem mensagens do salão para este pedido. O salão entrará em contacto via SMS se houver alterações.</p>' +
+            '</div>' +
+            
+            '</div>';
+        }
+
+        main.innerHTML =
+          '<div class="bp-pub-main-inner" style="padding:0; background:var(--bg-soft); padding-bottom:100px;">' +
+          headerHtml + contentHtml + '</div>';
+
         main.onclick = function (e) {
-          if (e.target.closest && e.target.closest('[data-go-chat]')) {
-            /* Voltar explícito à lista — não history.back() */
-            setHash('chat');
+          if (e.target.closest && e.target.closest('[data-go="chat"]')) { setHash('chat'); return; }
+          
+          if (e.target.closest && e.target.closest('[data-edit-pedido]')) {
+            setHash({ name: 'agendar', id: salaoId });
             return;
           }
-          if (e.target.closest && e.target.closest('[data-go-explorar]')) {
-            setHash('explorar');
+
+          if (e.target.closest && e.target.closest('[data-cancel-pedido]')) {
+            var pedId = e.target.closest('[data-cancel-pedido]').getAttribute('data-cancel-pedido');
+            
+            // Modal de confirmação nativo do sistema (ou fallback simples)
+            if (window.confirm && confirm("Tem a certeza que deseja cancelar este pedido?")) {
+              data.cancelPedido(pedId).then(function(res) {
+                if (res.ok) { showToast("Pedido cancelado.", "success"); mountChat(main, data, salaoId); }
+                else { showToast(res.message, "err"); }
+              });
+            }
             return;
           }
-          var o = e.target.closest && e.target.closest('[data-open-salao]');
-          if (o) setHash({ name: 'salao', id: o.getAttribute('data-open-salao') });
+
+          if (e.target.closest && e.target.closest('[data-go-salao]')) {
+            setHash({ name: 'salao', id: e.target.closest('[data-go-salao]').getAttribute('data-go-salao') });
+            return;
+          }
         };
+
         fillDesktopChrome(data, { salaoId: salaoId, mode: 'chat' });
         return;
       }
@@ -816,9 +900,9 @@
       if (!threads.length) {
         main.innerHTML =
           '<div class="bp-pub-main-inner bp-pub-chat-lista">' +
-          '<header class="bp-wa-list-head">' +
-          '<h1 class="bp-wa-list-title">Conversas</h1>' +
-          '<p class="bp-wa-list-sub">Ainda não há conversas com salões.</p>' +
+          '<header style="padding-bottom:16px; margin-bottom:16px; border-bottom:1px solid var(--border-soft);">' +
+          '<h1 class="text-title" style="margin:0 0 4px 0; font-size:1.5rem;">Conversas</h1>' +
+          '<p class="text-body-sm" style="margin:0; color:var(--text-secondary);">Ainda não há conversas</p>' +
           '</header>' +
           '<p class="bp-wa-list-hint">Explore salões e contacte para os pedidos e mensagens aparecerem aqui.</p>' +
           '<button type="button" class="bp-pub-cta-pri" data-go="explorar">Explorar salões</button>' +
@@ -834,9 +918,9 @@
 
       main.innerHTML =
         '<div class="bp-pub-main-inner bp-pub-chat-lista">' +
-        '<header class="bp-wa-list-head">' +
-        '<h1 class="bp-wa-list-title">Conversas</h1>' +
-        '<p class="bp-wa-list-sub">Pedidos e contactos com salões</p>' +
+        '<header style="padding-bottom:16px; margin-bottom:16px; border-bottom:1px solid var(--border-soft);">' +
+        '<h1 class="text-title" style="margin:0 0 4px 0; font-size:1.5rem;">Conversas</h1>' +
+        '<p class="text-body-sm" style="margin:0; color:var(--text-secondary);">Os seus pedidos e mensagens</p>' +
         '</header>' +
         '<div class="bp-wa-list">' +
         threads
@@ -879,65 +963,119 @@
     });
   }
 
+  
+
+  function formatTimeAgo(iso) {
+    if (!iso) return '';
+    var diff = (Date.now() - new Date(iso).getTime()) / 1000;
+    if (diff < 60) return 'agora';
+    if (diff < 3600) return 'há ' + Math.floor(diff/60) + ' min';
+    if (diff < 86400) return 'há ' + Math.floor(diff/3600) + 'h';
+    if (diff < 172800) return 'Ontem';
+    return Math.floor(diff/86400) + 'd';
+  }
+
   function mountNotificacoes(main, data) {
     setNavActive('notificacoes');
-    main.innerHTML =
-      '<div class="bp-pub-main-inner"><p class="bp-pub-muted">A carregar…</p></div>';
-    data.listPedidos().then(function (list) {
-      var notes = [];
-      list.forEach(function (p) {
-        notes.push({
-          id: 'p-' + p.id,
-          tipo: p.status === 'pendente' ? 'pedido' : 'estado',
-          titulo:
-            p.status === 'pendente'
-              ? 'Pedido enviado · ' + (p.salaoNome || 'Salão')
-              : 'Actualização · ' + (p.salaoNome || 'Salão'),
-          corpo:
-            (p.servicoNome || 'Serviço') +
-            ' · ' +
-            (p.data || '') +
-            ' ' +
-            String(p.hora || '').slice(0, 5) +
-            ' · ' +
-            statusLabel(p.status),
-          salaoId: p.salaoId
-        });
-      });
-      if (!notes.length) {
+    
+    if (!data || typeof data.getNotifs !== 'function') {
+      main.innerHTML = '<div class="bp-pub-main-inner"><p class="text-body text-center" style="padding:40px; color:var(--red);">Erro: função de notificações não carregada. Faz Ctrl+Shift+R.</p></div>';
+      return;
+    }
+    
+    main.innerHTML = '<div class="bp-pub-main-inner"><p class="text-body text-center" style="padding:40px;">A carregar…</p></div>';
+    
+    data.getNotifs().then(function (notifs) {
+      if (!Array.isArray(notifs)) notifs = [];
+      
+      if (!notifs.length) {
         main.innerHTML =
-          '<div class="bp-pub-main-inner">' +
-          '<h1 class="bp-pub-screen-title">Notificações</h1>' +
-          '<p class="bp-pub-muted">Alertas de pedidos, contactos e estados do salão aparecem aqui.</p>' +
-          '</div>';
+          '<div class="bp-pub-main-inner" style="padding:16px;">' +
+          '<header style="padding-bottom:16px; margin-bottom:16px; border-bottom:1px solid var(--border-soft);">' +
+          '<h1 class="text-title" style="margin:0 0 4px 0; font-size:1.5rem;">Notificações</h1>' +
+          '<p class="text-body-sm" style="margin:0; color:var(--text-secondary);">Tudo em dia</p>' +
+          '</header>' +
+          '<div style="text-align:center; padding:48px 24px; background:var(--card-white); border-radius:var(--radius-lg); box-shadow:var(--shadow-rest); border:1px solid var(--border-soft);">' +
+          '<div style="color:var(--border-soft); margin-bottom:16px;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></div>' +
+          '<h2 class="text-title" style="margin-bottom:8px;">Tudo em dia</h2>' +
+          '<p class="text-body-sm" style="color:var(--text-secondary); margin-bottom:24px;">Os alertas de pedidos e atualizações aparecem aqui.</p>' +
+          '<button type="button" class="btn btn-primary btn-block" data-go="explorar" style="max-width:240px; margin:0 auto;">Explorar Salões</button>' +
+          '</div></div>';
+        main.onclick = function (e) {
+          if (e.target.closest && e.target.closest('[data-go="explorar"]')) setHash('explorar');
+        };
         return;
       }
+
+      var unreadCount = notifs.filter(function (n) { return !n.read; }).length;
+
+      var notesHtml = notifs.map(function (n) {
+        var iconSvg, iconClass;
+        if (n.tipo === 'cancelado') { iconSvg = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>'; iconClass = 'status-cancelado'; }
+        else if (n.tipo === 'pedido') { iconSvg = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>'; iconClass = 'status-pendente'; }
+        else { iconSvg = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>'; iconClass = 'status-confirmado'; }
+        
+        var timeAgo = formatTimeAgo(n.createdAt);
+        var unreadDot = !n.read ? '<span class="pub-notif-dot"></span>' : '';
+
+        return (
+          '<div class="pub-notif-card' + (!n.read ? ' is-unread' : '') + '" data-notif-id="' + esc(n.id) + '" data-salao-id="' + esc(n.salaoId) + '">' +
+          '<div class="pub-notif-icon ' + iconClass + '">' + iconSvg + '</div>' +
+          '<div class="pub-notif-content">' +
+          '<div class="pub-notif-top">' +
+          '<span class="text-body" style="font-weight:600;">' + esc(n.titulo) + unreadDot + '</span>' +
+          '<span class="text-caption" style="color:var(--text-secondary); white-space:nowrap;">' + esc(timeAgo) + '</span>' +
+          '</div>' +
+          '<div class="text-body-sm" style="color:var(--text-secondary);">' + esc(n.corpo) + '</div>' +
+          '</div></div>'
+        );
+      }).join('');
+
       main.innerHTML =
-        '<div class="bp-pub-main-inner">' +
-        '<h1 class="bp-pub-screen-title">Notificações</h1>' +
-        '<div class="bp-pub-note-list">' +
-        notes
-          .map(function (n) {
-            return (
-              '<button type="button" class="bp-pub-note" data-open-chat="' +
-              esc(n.salaoId) +
-              '">' +
-              '<span class="bp-pub-note-title">' +
-              esc(n.titulo) +
-              '</span>' +
-              '<span class="bp-pub-note-body">' +
-              esc(n.corpo) +
-              '</span></button>'
-            );
-          })
-          .join('') +
-        '</div></div>';
+        '<div class="bp-pub-main-inner" style="padding:16px;">' +
+        '<header style="padding-bottom:16px; margin-bottom:16px; border-bottom:1px solid var(--border-soft); display:flex; justify-content:space-between; align-items:flex-start;">' +
+        '<div>' +
+        '<h1 class="text-title" style="margin:0 0 4px 0; font-size:1.5rem;">Notificações</h1>' +
+        '<p class="text-body-sm" style="margin:0; color:var(--text-secondary);">' + (unreadCount > 0 ? unreadCount + ' nova' + (unreadCount > 1 ? 's' : '') : 'Tudo lido') + '</p>' +
+        '</div>' +
+        (unreadCount > 0 ? '<button type="button" class="btn btn-secondary" data-mark-all style="height:36px; font-size:0.75rem; padding:0 12px;">Marcar lidas</button>' : '') +
+        '</header>' +
+        '<div class="pub-notif-list">' + notesHtml + '</div>' +
+        '</div>';
+
       main.onclick = function (e) {
-        var c = e.target.closest && e.target.closest('[data-open-chat]');
-        if (c) setHash({ name: 'chat', salaoId: c.getAttribute('data-open-chat') });
+        if (e.target.closest && e.target.closest('[data-mark-all]')) {
+          data.markAllNotifsRead().then(function() { mountNotificacoes(main, data); });
+          return;
+        }
+        var card = e.target.closest && e.target.closest('[data-notif-id]');
+        if (card) {
+          var notifId = card.getAttribute('data-notif-id');
+          var salaoId = card.getAttribute('data-salao-id');
+          data.markNotifRead(notifId).then(function() {
+            if (salaoId) setHash({ name: 'chat', salaoId: salaoId });
+            else mountNotificacoes(main, data);
+          });
+        }
       };
+    }).catch(function (err) {
+      console.error("[BeautyPro] getNotifs error:", err);
+      main.innerHTML = '<div class="bp-pub-main-inner"><p class="text-body text-center" style="padding:40px; color:var(--red);">Erro ao carregar notificações. Verifica a consola (F12).</p></div>';
     });
   }
+
+  function formatTimeAgo(iso) {
+    if (!iso) return '';
+    try {
+      var diff = (Date.now() - new Date(iso).getTime()) / 1000;
+      if (diff < 60) return 'agora';
+      if (diff < 3600) return 'há ' + Math.floor(diff/60) + ' min';
+      if (diff < 86400) return 'há ' + Math.floor(diff/3600) + 'h';
+      if (diff < 172800) return 'Ontem';
+      return Math.floor(diff/86400) + 'd';
+    } catch (e) { return ''; }
+  }
+
 
   function mountPedidos(main, data) {
     mountChat(main, data, null);
@@ -965,32 +1103,26 @@
         : nome
           ? '@' + nome.toLowerCase().replace(/\s+/g, '')
           : '@cliente';
-      /* Stats: pedidos totais; conversas = salões distintos com pedido; salões = catálogo explorável */
       var nPedidos = pedidos.length;
       var nChat = {};
-      pedidos.forEach(function (p) {
-        if (p.salaoId) nChat[p.salaoId] = true;
-      });
+      pedidos.forEach(function (p) { if (p.salaoId) nChat[p.salaoId] = true; });
       var nConversas = Object.keys(nChat).length;
       var nSaloes = saloes.length;
 
       function row(label, action, danger) {
         return (
-          '<button type="button" class="bp-pf-row' +
-          (danger ? ' is-danger' : '') +
-          '" data-pf="' +
-          action +
-          '">' +
-          '<span class="bp-pf-row-label">' +
-          esc(label) +
-          '</span><span class="bp-pf-chev" aria-hidden="true">›</span></button>'
+          '<button type="button" class="bp-pf-row' + (danger ? ' is-danger' : '') + '" data-pf="' + action + '">' +
+          '<span class="bp-pf-row-label">' + esc(label) + '</span>' +
+          '<span class="bp-pf-chev" aria-hidden="true">›</span></button>'
         );
       }
 
       main.innerHTML =
         '<div class="bp-pf">' +
-        '<h1 class="bp-pf-title">Perfil</h1>' +
-        /* hero */
+        '<header style="padding-bottom:16px; margin-bottom:16px; border-bottom:1px solid var(--border-soft);">' +
+        '<h1 class="text-title" style="margin:0 0 4px 0; font-size:1.5rem;">Perfil</h1>' +
+        '<p class="text-body-sm" style="margin:0; color:var(--text-secondary);">Gerir conta e preferências</p>' +
+        '</header>' +
         '<div class="bp-pf-hero">' +
         '<button type="button" class="bp-pf-av" data-pf="foto" aria-label="Alterar foto">' +
         (foto
@@ -999,276 +1131,221 @@
         '</button>' +
         '<input type="file" id="bp-pf-file" accept="image/*" hidden />' +
         '<button type="button" class="bp-pf-foto-link" data-pf="foto">Alterar foto</button>' +
-        '<div class="bp-pf-name" id="bp-pf-name">' +
-        esc(nome || 'O seu nome') +
+        '<div class="text-title" style="margin-top:8px;">' + esc(nome || 'O seu nome') + '</div>' +
+        '<div class="text-caption" style="color:var(--text-secondary); margin-top:2px;">' + esc(handle) + '</div>' +
         '</div>' +
-        '<div class="bp-pf-handle">' +
-        esc(handle) +
-        '</div>' +
-        '<p class="bp-pub-field-err" id="bp-pf-foto-err" hidden></p>' +
-        '</div>' +
-        /* stats */
         '<div class="bp-pf-stats">' +
-        '<div class="bp-pf-stat"><strong>' +
-        nPedidos +
-        '</strong><span>Pedidos</span></div>' +
-        '<div class="bp-pf-stat"><strong>' +
-        nConversas +
-        '</strong><span>Conversas</span></div>' +
-        '<div class="bp-pf-stat"><strong>' +
-        nSaloes +
-        '</strong><span>Salões</span></div></div>' +
-        /* conta */
-        '<p class="bp-pf-sec">Conta</p>' +
+        '<div class="bp-pf-stat"><strong>' + nPedidos + '</strong><span class="text-caption">Pedidos</span></div>' +
+        '<div class="bp-pf-stat"><strong>' + nConversas + '</strong><span class="text-caption">Conversas</span></div>' +
+        '<div class="bp-pf-stat"><strong>' + nSaloes + '</strong><span class="text-caption">Salões</span></div>' +
+        '</div>' +
+        '<p class="text-label" style="margin:24px 16px 8px; color:var(--text-secondary);">Conta</p>' +
         '<div class="bp-pf-group">' +
         row('Editar nome e telefone', 'editar') +
-        row('Os teus dados', 'dados') +
+        row('Os meus dados', 'dados') +
         '</div>' +
-        /* app */
-        '<p class="bp-pf-sec">App</p>' +
+        '<p class="text-label" style="margin:24px 16px 8px; color:var(--text-secondary);">App</p>' +
         '<div class="bp-pf-group">' +
         row('Configurações', 'config') +
         row('Política de privacidade', 'privacidade') +
         row('Termos de uso', 'termos') +
         '</div>' +
-        /* zona sensível */
-        '<p class="bp-pf-sec">Zona sensível</p>' +
+        '<p class="text-label" style="margin:24px 16px 8px; color:var(--text-secondary);">Zona sensível</p>' +
         '<div class="bp-pf-group">' +
         row('Eliminar conta', 'eliminar', true) +
         '</div>' +
-        /* rodapé */
         '<div class="bp-pf-actions">' +
-        '<button type="button" class="bp-pf-btn-primary" data-pub-action="sair-empresario">Área do empresário</button>' +
-        '<button type="button" class="bp-pf-btn-secondary" data-pub-action="voltar-login">Sair</button>' +
+        '<button type="button" class="btn btn-primary btn-block" data-pub-action="sair-empresario">Área do empresário</button>' +
+        '<button type="button" class="btn btn-secondary btn-block" data-pub-action="voltar-login">Sair</button>' +
         '</div>' +
-        /* sheet host */
-        '<div class="bp-pf-panel" id="bp-pf-panel" hidden></div>' +
         '</div>';
 
-      function closePanel() {
-        var p = qs('#bp-pf-panel', main);
-        if (p) {
-          p.hidden = true;
-          p.innerHTML = '';
+      /* =========================================================
+         FUNÇÃO openPubModal — Modal NATIVO (overlay verdadeiro)
+         Usa .modal-overlay + .modal-sheet do sistema BeautyPro
+         ========================================================= */
+      function openPubModal(title, bodyHtml, actionsHtml) {
+        // Remover modal existente
+        var existing = document.getElementById('bp-pub-modal');
+        if (existing) existing.remove();
+
+        var overlay = document.createElement('div');
+        overlay.id = 'bp-pub-modal';
+        overlay.className = 'modal-overlay pub-modal';
+        overlay.setAttribute('role', 'dialog');
+        overlay.setAttribute('aria-modal', 'true');
+
+        overlay.innerHTML =
+          '<div class="modal-sheet">' +
+          '<div class="handle"></div>' +
+          '<div class="modal-title">' + esc(title) + '</div>' +
+          '<div class="modal-body">' + bodyHtml + '</div>' +
+          '<div class="modal-actions">' + actionsHtml + '</div>' +
+          '</div>';
+
+        document.body.appendChild(overlay);
+        document.body.style.overflow = 'hidden';
+
+        // Animação de entrada
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            overlay.classList.add('active');
+          });
+        });
+
+        function closeModal() {
+          overlay.classList.remove('active');
+          document.body.style.overflow = '';
+          setTimeout(function () { if (overlay.parentNode) overlay.remove(); }, 300);
         }
+
+        // Fechar ao clicar no backdrop
+        overlay.addEventListener('click', function (e) {
+          if (e.target === overlay) closeModal();
+        });
+
+        // Handler de botões dentro do modal
+        overlay.addEventListener('click', function (e) {
+          var closeBtn = e.target.closest && e.target.closest('[data-pub-modal-close]');
+          if (closeBtn) { closeModal(); return; }
+
+          var saveBtn = e.target.closest && e.target.closest('[data-pub-modal-save]');
+          if (saveBtn) {
+            var nn = overlay.querySelector('#bp-conta-nome').value;
+            var nt = overlay.querySelector('#bp-conta-tel').value;
+            data.savePerfilCliente({ nome: nn, telefone: nt, fotoUrl: foto }).then(function (res) {
+              if (!res.ok) {
+                if (res.erros) {
+                  var errNome = overlay.querySelector('#err-nome');
+                  var errTel = overlay.querySelector('#err-telefone');
+                  if (res.erros.nome && errNome) { errNome.textContent = res.erros.nome; errNome.style.display = 'block'; }
+                  if (res.erros.telefone && errTel) { errTel.textContent = res.erros.telefone; errTel.style.display = 'block'; }
+                }
+                return;
+              }
+              closeModal();
+              showToast('Dados guardados!', 'success');
+              setTimeout(function () { mountConta(main, data); refreshHeaderAvatar(); }, 300);
+            });
+            return;
+          }
+
+          var delBtn = e.target.closest && e.target.closest('[data-pub-modal-delete]');
+          if (delBtn) {
+            var clearFn = data.clearPerfilCliente || function () {
+              try { localStorage.removeItem('bp_publico_perfil_v1'); localStorage.removeItem('bp_publico_pedidos_v1'); } catch (err) {}
+              return Promise.resolve({ ok: true });
+            };
+            clearFn.call(data).then(function () {
+              closeModal();
+              showToast('Conta eliminada.', 'success');
+              setTimeout(function () { mountConta(main, data); refreshHeaderAvatar(); }, 300);
+            });
+            return;
+          }
+        });
+
+        return closeModal;
       }
 
-      function showPanel() {
-        var p = qs('#bp-pf-panel', main);
-        if (!p) return;
-        p.hidden = false;
-        try {
-          p.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        } catch (e) {
-          p.scrollIntoView(true);
-        }
+      /* Conteúdo dos modais */
+      function editModalContent() {
+        return '<div class="input-group">' +
+          '<label class="input-label">Nome</label>' +
+          '<input type="text" id="bp-conta-nome" class="input-field" value="' + esc(nome) + '" />' +
+          '<p class="input-error" id="err-nome" style="display:none;"></p>' +
+          '</div>' +
+          '<div class="input-group">' +
+          '<label class="input-label">Telefone</label>' +
+          '<input type="tel" id="bp-conta-tel" class="input-field" value="' + esc(tel) + '" />' +
+          '<p class="input-error" id="err-telefone" style="display:none;"></p>' +
+          '</div>';
       }
 
-      function openPanel(kind) {
-        var panel = qs('#bp-pf-panel', main);
-        if (!panel) return;
+      var editActions = '<button type="button" class="btn btn-secondary" data-pub-modal-close>Cancelar</button>' +
+                        '<button type="button" class="btn btn-primary" data-pub-modal-save>Guardar</button>';
 
-        if (kind === 'editar' || kind === 'dados') {
-          var title =
-            kind === 'dados' ? 'Os teus dados' : 'Editar nome e telefone';
-          panel.innerHTML =
-            '<div class="bp-pf-sheet">' +
-            '<div class="bp-pf-sheet-title">' +
-            esc(title) +
-            '</div>' +
-            (kind === 'dados'
-              ? '<p class="bp-pf-sheet-lead">Dados usados nos pedidos de horário neste dispositivo.</p>'
-              : '') +
-            '<label class="bp-pub-field bp-pub-field--full"><span class="bp-pub-label">Nome</span>' +
-            '<input type="text" id="bp-conta-nome" class="bp-pub-input" value="' +
-            esc(nome) +
-            '" autocomplete="name" /></label>' +
-            '<p class="bp-pub-field-err" id="err-nome" hidden></p>' +
-            '<label class="bp-pub-field bp-pub-field--full"><span class="bp-pub-label">Telefone</span>' +
-            '<input type="tel" id="bp-conta-tel" class="bp-pub-input" value="' +
-            esc(tel) +
-            '" autocomplete="tel" /></label>' +
-            '<p class="bp-pub-field-err" id="err-telefone" hidden></p>' +
-            '<p class="bp-pub-form-banner" id="bp-conta-banner" hidden></p>' +
-            '<div class="bp-pf-sheet-actions">' +
-            '<button type="button" class="bp-pf-btn-primary" data-pf="guardar">Guardar</button>' +
-            '<button type="button" class="bp-pf-btn-secondary" data-pf="fechar">Fechar</button>' +
-            '</div></div>';
-          showPanel();
-          return;
-        }
+      var deleteActions = '<button type="button" class="btn btn-secondary" data-pub-modal-close>Cancelar</button>' +
+                          '<button type="button" class="btn btn-primary" data-pub-modal-delete style="background:var(--red);">Eliminar</button>';
 
-        if (kind === 'config') {
-          panel.innerHTML =
-            '<div class="bp-pf-sheet">' +
-            '<div class="bp-pf-sheet-title">Configurações</div>' +
-            '<p class="bp-pf-sheet-lead">Preferências deste dispositivo. A ligação à conta BeautyPro no servidor será feita numa fase posterior, sem perder estes dados locais.</p>' +
-            '<div class="bp-pf-sheet-actions">' +
-            '<button type="button" class="bp-pf-btn-secondary" data-pf="fechar">Fechar</button>' +
-            '</div></div>';
-          showPanel();
-          return;
-        }
-
-        if (kind === 'privacidade') {
-          panel.innerHTML =
-            '<div class="bp-pf-sheet">' +
-            '<div class="bp-pf-sheet-title">Política de privacidade</div>' +
-            '<p class="bp-pf-sheet-lead">Neste circuito, nome, telefone, foto e pedidos ficam guardados neste dispositivo para facilitar novos contactos com salões. Não são enviados a outros salões além do pedido que o utilizador confirma.</p>' +
-            '<div class="bp-pf-sheet-actions">' +
-            '<button type="button" class="bp-pf-btn-secondary" data-pf="fechar">Fechar</button>' +
-            '</div></div>';
-          showPanel();
-          return;
-        }
-
-        if (kind === 'termos') {
-          panel.innerHTML =
-            '<div class="bp-pf-sheet">' +
-            '<div class="bp-pf-sheet-title">Termos de uso</div>' +
-            '<p class="bp-pf-sheet-lead">O BeautyPro público permite descobrir salões, pedir horários e acompanhar contactos. O utilizador é responsável pelos dados que indica. A área de gestão do salão é separada e exige conta de empresário.</p>' +
-            '<div class="bp-pf-sheet-actions">' +
-            '<button type="button" class="bp-pf-btn-secondary" data-pf="fechar">Fechar</button>' +
-            '</div></div>';
-          showPanel();
-          return;
-        }
-
-        if (kind === 'eliminar') {
-          panel.innerHTML =
-            '<div class="bp-pf-sheet">' +
-            '<div class="bp-pf-sheet-title">Eliminar conta</div>' +
-            '<p class="bp-pf-sheet-lead">Remove o perfil e os pedidos guardados neste dispositivo. Não altera dados dos salões nem a área do empresário.</p>' +
-            '<div class="bp-pf-sheet-actions">' +
-            '<button type="button" class="bp-pf-btn-danger" data-pf="eliminar-ok">Eliminar neste dispositivo</button>' +
-            '<button type="button" class="bp-pf-btn-secondary" data-pf="fechar">Cancelar</button>' +
-            '</div></div>';
-          showPanel();
-          return;
-        }
-      }
-
+      /* Handler dos cliques na lista */
       main.onclick = function (e) {
         var act = e.target.closest && e.target.closest('[data-pf]');
         if (!act) return;
         var k = act.getAttribute('data-pf');
-        if (!k) return;
 
         if (k === 'foto') {
-          var errFoto = qs('#bp-pf-foto-err', main);
-          if (errFoto) {
-            errFoto.hidden = true;
-            errFoto.textContent = '';
-          }
           var file = qs('#bp-pf-file', main);
           if (file) file.click();
           return;
         }
 
-        if (k === 'fechar') {
-          closePanel();
+        if (k === 'editar' || k === 'dados') {
+          openPubModal(k === 'dados' ? 'Os meus dados' : 'Editar perfil', editModalContent(), editActions);
           return;
         }
 
-        if (k === 'guardar') {
-          fieldErr('err-nome', '');
-          fieldErr('err-telefone', '');
-          var banner = qs('#bp-conta-banner', main);
-          if (banner) {
-            banner.hidden = true;
-            banner.textContent = '';
-          }
-          data
-            .savePerfilCliente({
-              nome: (qs('#bp-conta-nome', main) || {}).value,
-              telefone: (qs('#bp-conta-tel', main) || {}).value,
-              fotoUrl: foto
-            })
-            .then(function (res) {
-              if (!res.ok) {
-                if (res.erros) {
-                  Object.keys(res.erros).forEach(function (key) {
-                    fieldErr('err-' + key, res.erros[key]);
-                  });
-                }
-                return;
-              }
-              if (banner) {
-                banner.hidden = false;
-                banner.className = 'bp-pub-form-banner bp-pub-form-banner--ok';
-                banner.textContent = 'Dados guardados.';
-              }
-              if (typeof refreshHeaderAvatar === 'function') refreshHeaderAvatar();
-              mountConta(main, data);
-            });
+        if (k === 'config') {
+          openPubModal('Configurações',
+            '<p class="text-body-sm" style="color:var(--text-secondary); line-height:1.6;">Preferências deste dispositivo. A ligação à conta BeautyPro no servidor será feita numa fase posterior, sem perder estes dados locais.</p>',
+            '<button type="button" class="btn btn-primary btn-block" data-pub-modal-close>Fechar</button>');
           return;
         }
 
-        if (k === 'eliminar-ok') {
-          var clearFn =
-            data.clearPerfilCliente ||
-            function () {
-              try {
-                localStorage.removeItem('bp_publico_perfil_v1');
-                localStorage.removeItem('bp_publico_pedidos_v1');
-              } catch (err) {}
-              return Promise.resolve({ ok: true });
-            };
-          Promise.resolve(clearFn.call(data)).then(function () {
-            if (typeof refreshHeaderAvatar === 'function') refreshHeaderAvatar();
-            mountConta(main, data);
-          });
+        if (k === 'privacidade') {
+          openPubModal('Política de privacidade',
+            '<p class="text-body-sm" style="color:var(--text-secondary); line-height:1.6;">Nome, telefone, foto e pedidos ficam guardados neste dispositivo para facilitar novos contactos com salões. Não são enviados a outros salões além do pedido que o utilizador confirma.</p>',
+            '<button type="button" class="btn btn-primary btn-block" data-pub-modal-close>Fechar</button>');
           return;
         }
 
-        openPanel(k);
+        if (k === 'termos') {
+          openPubModal('Termos de uso',
+            '<p class="text-body-sm" style="color:var(--text-secondary); line-height:1.6;">O BeautyPro público permite descobrir salões, pedir horários e acompanhar contactos. O utilizador é responsável pelos dados que indica. A área de gestão do salão é separada e exige conta de empresário.</p>',
+            '<button type="button" class="btn btn-primary btn-block" data-pub-modal-close>Fechar</button>');
+          return;
+        }
+
+        if (k === 'eliminar') {
+          openPubModal('Eliminar conta',
+            '<p class="text-body-sm" style="color:var(--text-secondary); line-height:1.6;">Remove o perfil e os pedidos guardados neste dispositivo. Não altera dados dos salões nem a área do empresário. Esta ação não pode ser revertida.</p>',
+            deleteActions);
+          return;
+        }
       };
 
+      /* Upload de foto (mantido) */
       var fileInput = qs('#bp-pf-file', main);
       if (fileInput) {
         fileInput.addEventListener('change', function () {
           var f = fileInput.files && fileInput.files[0];
           if (!f) return;
-          var errFoto = qs('#bp-pf-foto-err', main);
           if (f.size > 2.5 * 1024 * 1024) {
-            if (errFoto) {
-              errFoto.hidden = false;
-              errFoto.textContent =
-                'A imagem é demasiado grande. Use até cerca de 2,5 MB.';
-            }
+            showToast('Imagem demasiado grande. Máx 2,5 MB.', 'err');
             fileInput.value = '';
             return;
           }
           var reader = new FileReader();
           reader.onload = function () {
             var url = String(reader.result || '');
-            data
-              .savePerfilCliente({
-                nome: nome,
-                telefone: tel,
-                fotoUrl: url
-              })
-              .then(function (res) {
-                if (!res.ok) return;
-                if (typeof refreshHeaderAvatar === 'function') refreshHeaderAvatar();
-                mountConta(main, data);
-              });
-          };
-          reader.onerror = function () {
-            if (errFoto) {
-              errFoto.hidden = false;
-              errFoto.textContent = 'Não foi possível ler a imagem.';
-            }
+            data.savePerfilCliente({ nome: nome, telefone: tel, fotoUrl: url }).then(function (res) {
+              if (!res.ok) return;
+              showToast('Foto atualizada!', 'success');
+              refreshHeaderAvatar();
+              mountConta(main, data);
+            });
           };
           reader.readAsDataURL(f);
         });
       }
     });
   }
+  
+  var BELL_ICON = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>';
+  var CHECK_ICON = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>';
+  var WARN_ICON = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
 
-
-  /** Desktop: coluna esquerda (mensagens) + direita (perfil/alertas). Sem abas de navegação. */
-  function fillDesktopChrome(data, ctx) {
+function fillDesktopChrome(data, ctx) {
     if (!data) data = dataApi();
     if (!data) return;
     ctx = ctx || {};
