@@ -97,7 +97,7 @@
   <link rel="stylesheet" href="styles/modules/dashboard.css?v=20260905-res12l">
   <link rel="stylesheet" href="styles/modules/menus-agenda.css?v=20260824-f7-9r">
   <link rel="stylesheet" href="styles/components/modais-toast-fab.css?v=20260901-boot2">
-  <link rel="stylesheet" href="styles/components/ops-shell.css?v=20261021-opstab" />
+  <link rel="stylesheet" href="styles/components/ops-shell.css?v=20261206-e2contract" />
   <link rel="stylesheet" href="styles/modules/login.css?v=20261117-voice2">
   <link rel="stylesheet" href="styles/modules/venda-carrinho.css?v=20260905-cta4">
   <!-- Etapa 6: historico-fecho-equipa partido → caixa.css + equipa.css -->
@@ -107,7 +107,7 @@
   <link rel="stylesheet" href="styles/foundation/tokens.css?v=20260828-org">
   <link rel="stylesheet" href="styles/foundation/design-system.css?v=20260901-boot2">
   <link rel="stylesheet" href="styles/themes/dark-mode.css?v=20261129-lightlock">
-  <link rel="stylesheet" href="styles/modules/publico.css?v=20261205-f2desk">
+  <link rel="stylesheet" href="styles/modules/publico.css?v=20261206-sync2">
   <link rel="stylesheet" href="styles/modules/splash-sparkline.css?v=20260828-org">
   <link rel="stylesheet" href="styles/modules/premium-panels.css?v=20261023-lock">
   <link rel="stylesheet" href="styles/foundation/desktop-responsive.css?v=20261129-side3">
@@ -219,7 +219,7 @@
     </div>
 
     <!-- F2: redefinir palavra-passe (link do email Supabase) -->
-    
+
     <div class="card login-card" id="login-forgot-card" hidden>
       <div class="bp-signup-form-top">
         <button type="button" class="bp-signup-back" id="forgot-back-login" aria-label="Voltar">
@@ -541,7 +541,7 @@
   </div>
 
   <!-- ===== APP VIEW ===== -->
-  
+
   <!-- Boot sync overlay (tipo Multicaixa) — bloqueia UI até dados/timeout 15s -->
   <div id="bp-boot-overlay" class="bp-boot-overlay" hidden aria-hidden="true" role="alertdialog" aria-labelledby="bp-boot-title" aria-describedby="bp-boot-desc">
     <div class="bp-boot-card">
@@ -591,7 +591,7 @@
           <span class="bp-pub-brand-name" id="bp-pub-top-title">BeautyPro</span>
         </div>
         <div class="bp-pub-top-actions">
-          
+
           <button type="button" class="bp-pub-avatar" id="bp-pub-avatar" data-pub-nav="conta" aria-label="Conta" title="Conta">
             <span class="bp-pub-avatar-fallback" id="bp-pub-avatar-letter">?</span>
             <img class="bp-pub-avatar-img" id="bp-pub-avatar-img" alt="" hidden />
@@ -622,7 +622,7 @@
     <nav class="bp-pub-bottom" aria-label="Principal">
       <button type="button" class="bp-pub-nav-item is-active" data-pub-nav="explorar"><span class="bp-pub-tab-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 10.5L12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1v-9.5z"/></svg></span><span>Explorar</span></button>
       <button type="button" class="bp-pub-nav-item" data-pub-nav="chat"><span class="bp-pub-tab-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 6h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H9l-4 3v-3H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/></svg></span><span>Chat</span></button>
-      <button type="button" class="bp-pub-nav-item" data-pub-nav="notificacoes"><span class="bp-pub-tab-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3a6 6 0 0 1 6 6v3.5l1.5 2.5H4.5L6 12.5V9a6 6 0 0 1 6-6z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg></span><span style="display:inline-flex; align-items:center; gap:6px;"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg> Alertas</span></button>
+      <button type="button" class="bp-pub-nav-item" data-pub-nav="notificacoes"><span class="bp-pub-tab-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3a6 6 0 0 1 6 6v3.5l1.5 2.5H4.5L6 12.5V9a6 6 0 0 1 6-6z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg></span><span>Alertas</span></button>
       <button type="button" class="bp-pub-nav-item" data-pub-nav="conta"><span class="bp-pub-tab-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="9" r="3.5"/><path d="M5 19.5c1.5-3 4-4.5 7-4.5s5.5 1.5 7 4.5"/></svg></span><span>Perfil</span></button>
     </nav>
   </div>
@@ -724,7 +724,7 @@
               </div>
             </section>
 
-            
+
             <!-- Meta + caixa hoje (admin) -->
             <div id="dash-meta-wrap" class="dash-meta-wrap" hidden>
               <div class="dash-meta-head">
@@ -1031,7 +1031,7 @@
             <div class="ia-header ia-header-bar" id="ia-header-bar">
               <div class="ia-header-top">
                 <img src="assets/img/logo.png" alt="" aria-hidden="true" class="ia-header-mark" width="28" height="28">
-                
+
                 <div class="ia-header-text">
                   <div class="ia-header-title">Benza</div>
                   <div class="ia-header-role">Agente ia</div>
@@ -1101,7 +1101,7 @@
               </div>
               <div class="ia-chat-viewport" id="ia-chat-viewport">
               <div id="ia-chat-container" class="ia-chat-shell">
-                
+
                 <div id="ia-chat-empty">
                   <div class="ia-empty-art" aria-hidden="true">
                     <img src="assets/img/ia-empty-duo.png" alt="" class="ia-empty-duo" width="280" height="180" decoding="async">
@@ -1176,7 +1176,7 @@
 </div>
         </div>
 
-      
+
 
         <!-- Acessos — ecrã completo (7.ª área, após IA) -->
         <div id="tab-acessos" class="tab-pane" data-role="admin">
@@ -1207,7 +1207,7 @@
               </button>
               <div class="bp-ops-tab-heading">
                 <div class="bp-ops-tab-eyebrow" id="bp-ops-tab-eyebrow">Gestão</div>
-                <h1 class="bp-ops-tab-title" id="bp-ops-tab-title">Operações</h1>
+                <h1 class="bp-ops-tab-title" id="bp-ops-tab-title">Gestão</h1>
               </div>
             </div>
             <div id="bp-ops-mount" class="bp-ops-mount"></div>
@@ -1323,7 +1323,7 @@
     </div>
   </div>
 
-  
+
   <!-- VISÃO SECTORIAL — relatório de produto (aba IA) -->
   <div id="ia-visao-modal" class="modal-overlay ia-visao-modal" role="dialog" aria-modal="true" aria-labelledby="ia-visao-modal-title" hidden>
     <div class="modal-sheet ia-visao-sheet">
@@ -2025,7 +2025,7 @@
   </div>
 
   <!-- SCRIPTS — runtime único (Fase 1.4). Fontes individuais ficam no repo para edição; ordem em build-bundle.js. -->
-  
+
 <!-- Sheet: espaço temporal dos KPIs -->
 <div id="modal-kpi-temporal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="kpi-temporal-title">
   <div class="bp-sheet modal-sheet kpi-temporal-sheet">
@@ -2056,7 +2056,7 @@
   </div>
 </div>
 
-  
+
 <!-- Drill-down do gráfico (Fase 5) -->
 <div id="modal-chart-drill" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="chart-drill-title">
   <div class="bp-sheet modal-sheet chart-drill-sheet">
@@ -2074,7 +2074,7 @@
 </div>
 
   <!-- Única entrada JS da app. NÃO carregar app.js (legado modularizado). -->
-  
+
   <!-- Modal de expiração de agendamento (Etapa 2) -->
       <div id="modal-expirar" class="modal-overlay modal-overlay--center" role="dialog" aria-modal="true" aria-labelledby="expirar-title" hidden>
     <div class="modal-confirm-sheet bp-modal-expirar">
@@ -2104,7 +2104,7 @@
     </div>
   </div>
 
-  
+
   <!-- D-1: constantes CORE — ANTES do bundle -->
   <script src="src/core/shared/constants.js?v=20261125-resume2"></script>
   <script src="src/core/shared/utils.js?v=20261021-opstab"></script>
@@ -2173,7 +2173,7 @@
   <!-- B4: IA / Benza fora do monólito -->
   <!-- F3.6-C: IA diferida em src/app/main.js (bpLoadDeferredIA) após hideSplash no boot -->
   <!-- B5: UI polish residual fora do monólito -->
-  <script src="src/ui/menu-accordion.js?v=20261027"></script>
+  <script src="src/ui/menu-accordion.js?v=20261206-e2contract"></script>
   <script src="src/modules/agenda/agenda-board.js?v=20261021-ab"></script>
   <script src="src/modules/agenda/agenda-render.js?v=20260829-e19"></script>
   <script src="src/modules/agenda/agenda-events.js?v=20260904-ui3"></script>
@@ -2200,8 +2200,17 @@
   <script src="src/modules/notificacoes/push.js?v=20260830-m6"></script>
   <script src="src/app/ui-coordinator.js?v=20260830-e7"></script>
   <script src="src/app/boot-migrations.js?v=20260830-e83"></script>
-    <script src="src/modules/publico/publico-data.js?v=1796519148"></script>
-  <script src="src/modules/publico/publico-shell.js?v=1796519148"></script>
+        <script src="src/modules/publico/publico-contract.js?v=20261206-e2"></script>
+        <script src="src/modules/publico/publico-data.js?v=20261206-e2contract"></script>
+    <script src="src/modules/publico/publico-core.js?v=20261206-uiid"></script>
+    <script src="src/modules/publico/publico-explore.js?v=20261206-sync2"></script>
+    <script src="src/modules/publico/publico-salao.js?v=20261206-uiid"></script>
+    <script src="src/modules/publico/publico-agendar.js?v=20261206-uiid"></script>
+    <script src="src/modules/publico/publico-desktop.js?v=20261206-uiid"></script>
+    <script src="src/modules/publico/publico-chat.js?v=20261206-uiid"></script>
+    <script src="src/modules/publico/publico-notifs.js?v=20261206-uiid"></script>
+    <script src="src/modules/publico/publico-conta.js?v=20261206-uiid"></script>
+    <script src="src/modules/publico/publico-shell.js?v=20261206-uiid"></script>
   <script src="src/app/main.js?v=20261125-resume2"></script>
 
 

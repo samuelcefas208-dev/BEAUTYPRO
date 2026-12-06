@@ -792,7 +792,7 @@ window.bpLoadDeferredDesktop = function bpLoadDeferredDesktop() {
     return;
   }
   window.bpLoadDeferred('desktop', [
-    'src/app/desktop-shell.js?v=20261129-side3',
+    'src/app/desktop-shell.js?v=20261206-e2contract',
     'src/app/desktop-enterprise.js?v=20260829-f36d'
   ]);
 };

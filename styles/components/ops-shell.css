@@ -150,3 +150,82 @@ body.bp-ops-open .bottom-nav {
   visibility: visible;
   pointer-events: auto;
 }
+
+/* ========== E1 — Presença pública (shell na aba ops) ========== */
+.bp-presenca-shell {
+  padding: 12px 4px 24px;
+  max-width: 520px;
+}
+.bp-presenca-banner {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: #1f2937;
+  background: #f3f4f6;
+  border: 1px solid rgba(31, 41, 55, 0.12);
+}
+.bp-presenca-banner--off {
+  background: #fff7ed;
+  border-color: rgba(183, 121, 31, 0.35);
+  color: #7c4a0e;
+}
+.bp-presenca-card {
+  background: #ffffff;
+  border: 1px solid rgba(31, 41, 55, 0.14);
+  border-radius: 16px;
+  padding: 16px 16px 18px;
+  box-shadow: 0 2px 8px rgba(31, 41, 55, 0.05);
+}
+.bp-presenca-lead {
+  margin: 0 0 10px;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: #1f2937;
+}
+.bp-presenca-muted {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: #6b7280;
+}
+.bp-presenca-list {
+  margin: 0;
+  padding: 0 0 0 1.1rem;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: #374151;
+}
+.bp-presenca-list li + li {
+  margin-top: 6px;
+}
+
+/* Menu: tipografia distinta da área Presença pública */
+.bp-acc-group--accent > .bp-acc-toggle--accent,
+.bp-acc-toggle--accent {
+  color: #8a5a12;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+.bp-acc-group--accent > .bp-acc-toggle--accent .bp-acc-chevron {
+  stroke: #b7791f;
+}
+.bp-acc-group--accent .bp-acc-panel button[data-bp-action^="presenca_"] {
+  color: #1f2937;
+}
+
+/* Vitrine form — Presença pública (contrato saloes) */
+.bp-vitrine-form { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+.bp-vitrine-label { display: flex; flex-direction: column; gap: 4px; font-size: 0.8125rem; color: #374151; font-weight: 500; }
+.bp-vitrine-label .input-field, .bp-vitrine-form .input-field {
+  font-weight: 400; font-size: 0.9375rem; padding: 10px 12px; border-radius: 10px;
+  border: 1px solid rgba(31,41,55,.14); background: #fff; color: #1f2937;
+}
+.bp-vitrine-check { display: flex; align-items: center; gap: 8px; font-size: 0.875rem; color: #1f2937; }
+.bp-vitrine-err { margin: 0; color: #b91c1c; font-size: 0.8125rem; }
+.bp-vitrine-save {
+  margin-top: 4px; width: 100%; padding: 12px 16px; border: none; border-radius: 12px;
+  background: #B7791F; color: #fff; font-weight: 600; font-size: 0.9375rem; cursor: pointer;
+}
+.bp-vitrine-save:disabled { opacity: 0.55; cursor: not-allowed; }

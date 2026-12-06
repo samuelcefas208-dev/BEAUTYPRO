@@ -65,7 +65,8 @@
       "</div>";
   }
 
-  // ---- Central de Operações (sidebar desktop) ----
+  // ---- Central de Gestão / acções especiais (sidebar desktop) ----
+  // E1: grupo Operações removido do menu; stock/forn em Gestão
   function restoreMenuToHeader() {
     var side = document.getElementById("bp-side-modules");
     var logoutWrap = document.getElementById("bp-side-logout");
@@ -102,7 +103,7 @@
   }
 
   function setOpsOpen(wrap, open) {
-    /* Produto: listar sempre — Central de Operações não oculta itens. */
+    /* Produto: listar sempre — bloco de acções especiais não oculta itens. */
     open = true;
     wrap.classList.add("is-open");
     var trigger = document.getElementById("bp-side-ops-trigger");
@@ -160,7 +161,7 @@
       var keepDd = bodyKeep ? bodyKeep.querySelector("#menu-dropdown") : null;
       wrap.innerHTML =
         '<div class="bp-side-ops-head" id="bp-side-ops-trigger" role="presentation">' +
-          '<span class="bp-side-ops-kicker">Operações</span>' +
+          '<span class="bp-side-ops-kicker">Gestão</span>' +
           '<span class="bp-side-ops-title">Acções especiais</span>' +
         "</div>" +
         '<div class="bp-side-ops-body" id="bp-side-ops-body"></div>';
@@ -176,7 +177,7 @@
       /* Cabeçalho em 2 linhas (como secção), itens abaixo = acções especiais */
       wrap.innerHTML =
         '<div class="bp-side-ops-head" id="bp-side-ops-trigger" role="presentation">' +
-          '<span class="bp-side-ops-kicker">Operações</span>' +
+          '<span class="bp-side-ops-kicker">Gestão</span>' +
           '<span class="bp-side-ops-title">Acções especiais</span>' +
         "</div>" +
         '<div class="bp-side-ops-body" id="bp-side-ops-body"></div>';

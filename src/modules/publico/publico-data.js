@@ -1,179 +1,502 @@
 /**
- * BeautyPro — Circuito público (dados locais)
- * Contrato estável para Supabase: mesmos nomes de funções e formas de objecto.
+ * BeautyPro — circuito público: dados no servidor (Supabase REST + anon key).
+ * Fixtures locais removidos. Sem catálogo remoto → lista vazia + erro explícito.
  */
 (function (global) {
-  /**
-   * Circuito público — contratos locais (pré-Supabase)
-   * PerfilCliente: { nome: string, telefone: string, fotoUrl: string }
-   * Pedido: gerido em listPedidos/createPedido
-   * SalaoPublico: fixtures + listSaloesPublicos/getSalaoPublico
-   */
   'use strict';
 
-  var STORAGE_PEDIDOS = 'bp_publico_pedidos_v1';
   var STORAGE_PERFIL = 'bp_publico_perfil_v1';
+  var STORAGE_PEDIDOS_CACHE = 'bp_publico_pedidos_cache_v1';
+  var STORAGE_NOTIFS = 'bp_publico_notifs_v1';
 
-  var FIXTURES = [
-    {
-      id: 'pub-sal-001',
-      nome: 'Alfa Beauty Studio',
-      zona: 'Talatona',
-      cidade: 'Luanda',
-      morada: 'Via S8, Condomínio Belas Business',
-      telefone: '+244 923 000 001',
-      whatsapp: '244923000001',
-      precoDesde: 3500,
-      alcance: 4820,
-      fotoUrl: '',
-      tags: ['Cabelo', 'Unhas', 'Spa'],
-      resumo: 'Cabelo, unhas e tratamentos com agenda online.',
-      horario: 'Seg–Sáb 09:00–19:00',
-      publicado: true,
-      updatedAt: '2026-11-28T10:00:00.000Z',
-      servicos: [
-        { id: 's1', nome: 'Corte feminino', preco: 5000, duracaoMin: 45 },
-        { id: 's2', nome: 'Coloração', preco: 12000, duracaoMin: 90 },
-        { id: 's3', nome: 'Manicure', preco: 3500, duracaoMin: 40 }
-      ],
-      profissionais: [
-        { id: 'p1', nome: 'Ana Costa', especialidade: 'Cabelo' },
-        { id: 'p2', nome: 'Marta Silva', especialidade: 'Unhas' }
-      ]
-    },
-    {
-      id: 'pub-sal-002',
-      nome: 'Barbearia Nova Marginal',
-      zona: 'Ingombota',
-      cidade: 'Luanda',
-      morada: 'Rua Comandante Valódia',
-      telefone: '+244 923 000 002',
-      whatsapp: '244923000002',
-      precoDesde: 2000,
-      alcance: 3610,
-      fotoUrl: '',
-      tags: ['Barba', 'Corte', 'Homem'],
-      resumo: 'Cortes clássicos e modernos, atendimento rápido.',
-      horario: 'Seg–Sáb 08:30–20:00 · Dom 09:00–14:00',
-      publicado: true,
-      updatedAt: '2026-11-27T15:30:00.000Z',
-      servicos: [
-        { id: 's1', nome: 'Corte clássico', preco: 2500, duracaoMin: 30 },
-        { id: 's2', nome: 'Barba completa', preco: 2000, duracaoMin: 25 },
-        { id: 's3', nome: 'Corte + barba', preco: 4000, duracaoMin: 50 }
-      ],
-      profissionais: [
-        { id: 'p1', nome: 'João Mendes', especialidade: 'Barbeiro' },
-        { id: 'p2', nome: 'Carlos Neto', especialidade: 'Barbeiro' }
-      ]
-    },
-    {
-      id: 'pub-sal-003',
-      nome: 'FlorMinha Spa & Nails',
-      zona: 'Maianga',
-      cidade: 'Luanda',
-      morada: 'Rua Rainha Ginga',
-      telefone: '+244 923 000 003',
-      whatsapp: '244923000003',
-      precoDesde: 4500,
-      alcance: 2940,
-      fotoUrl: '',
-      tags: ['Unhas', 'Estética', 'Noivas'],
-      resumo: 'Manicure, pedicure e pacotes para ocasiões especiais.',
-      horario: 'Ter–Sáb 09:00–18:30',
-      publicado: true,
-      updatedAt: '2026-11-26T09:00:00.000Z',
-      servicos: [
-        { id: 's1', nome: 'Manicure gel', preco: 5500, duracaoMin: 50 },
-        { id: 's2', nome: 'Pedicure', preco: 4500, duracaoMin: 45 },
-        { id: 's3', nome: 'Pacote noiva (mãos + pés)', preco: 15000, duracaoMin: 120 }
-      ],
-      profissionais: [
-        { id: 'p1', nome: 'Sónia Dias', especialidade: 'Nail designer' }
-      ]
-    },
-    {
-      id: 'pub-sal-004',
-      nome: 'Studio Benza',
-      zona: 'Viana',
-      cidade: 'Luanda',
-      morada: 'Centralidade de Kilamba — bloco demo',
-      telefone: '',
-      whatsapp: '',
-      precoDesde: 2500,
-      fotoUrl: '',
-      tags: ['Cabelo', 'Tranças'],
-      resumo: 'Tranças e penteados com horários flexíveis.',
-      horario: 'Seg–Sáb 10:00–18:00',
-      publicado: true,
-      updatedAt: '2026-11-25T12:00:00.000Z',
-      servicos: [
-        { id: 's1', nome: 'Tranças boxeadoras', preco: 8000, duracaoMin: 120 },
-        { id: 's2', nome: 'Penteado festa', preco: 6000, duracaoMin: 60 }
-      ],
-      profissionais: [
-        { id: 'p1', nome: 'Benza', especialidade: 'Tranças' }
-      ]
+  function restBase() {
+    var u = (typeof SUPABASE_URL !== 'undefined' && SUPABASE_URL) || '';
+    return u ? String(u).replace(/\/$/, '') + '/rest/v1' : '';
+  }
+
+  function anonKey() {
+    return (typeof SUPABASE_ANON_KEY !== 'undefined' && SUPABASE_ANON_KEY) || '';
+  }
+
+  function headers(extra) {
+    var h = {
+      apikey: anonKey(),
+      Authorization: 'Bearer ' + anonKey(),
+      Accept: 'application/json',
+      'Content-Type': 'application/json'
+    };
+    if (extra) {
+      Object.keys(extra).forEach(function (k) {
+        h[k] = extra[k];
+      });
     }
-  ];
+    return h;
+  }
 
-  function normalizeQ(q) {
-    return String(q || '')
-      .trim()
-      .toLowerCase()
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '');
+  function restGet(path) {
+    var base = restBase();
+    if (!base || !anonKey()) {
+      return Promise.reject(new Error('Supabase não configurado'));
+    }
+    return fetch(base + path, { method: 'GET', headers: headers() }).then(function (res) {
+      return res.text().then(function (txt) {
+        var body = null;
+        try {
+          body = txt ? JSON.parse(txt) : null;
+        } catch (e) {
+          body = { raw: txt };
+        }
+        if (!res.ok) {
+          var msg =
+            (body && (body.message || body.error_description || body.hint)) ||
+            ('HTTP ' + res.status);
+          var err = new Error(msg);
+          err.status = res.status;
+          err.body = body;
+          throw err;
+        }
+        return body;
+      });
+    });
+  }
+
+  function restPost(path, payload) {
+    var base = restBase();
+    if (!base || !anonKey()) {
+      return Promise.reject(new Error('Supabase não configurado'));
+    }
+    return fetch(base + path, {
+      method: 'POST',
+      headers: headers({ Prefer: 'return=representation' }),
+      body: JSON.stringify(payload)
+    }).then(function (res) {
+      return res.text().then(function (txt) {
+        var body = null;
+        try {
+          body = txt ? JSON.parse(txt) : null;
+        } catch (e) {
+          body = { raw: txt };
+        }
+        if (!res.ok) {
+          var msg =
+            (body && (body.message || body.error_description || body.hint)) ||
+            ('HTTP ' + res.status);
+          var err = new Error(msg);
+          err.status = res.status;
+          throw err;
+        }
+        return body;
+      });
+    });
+  }
+
+  function restPatch(path, payload) {
+    var base = restBase();
+    return fetch(base + path, {
+      method: 'PATCH',
+      headers: headers({ Prefer: 'return=representation' }),
+      body: JSON.stringify(payload)
+    }).then(function (res) {
+      return res.text().then(function (txt) {
+        var body = null;
+        try {
+          body = txt ? JSON.parse(txt) : null;
+        } catch (e) {
+          body = null;
+        }
+        if (!res.ok) throw new Error((body && body.message) || ('HTTP ' + res.status));
+        return body;
+      });
+    });
+  }
+
+  function fotoDe(row) {
+    if (!row) return '';
+    if (row.foto_url) return String(row.foto_url);
+    if (row.foto && String(row.foto).indexOf('data:') === 0) return String(row.foto);
+    if (row.foto && String(row.foto).indexOf('http') === 0) return String(row.foto);
+    return '';
+  }
+
+  function mapProfissional(p) {
+    return {
+      id: p.id,
+      nome: p.nome || 'Profissional',
+      especialidade: p.especialidade || p.cargo || p.funcao || '',
+      fotoUrl: fotoDe(p)
+    };
+  }
+
+  function mapServico(s) {
+    var preco = s.preco != null ? Number(s.preco) : s.preco_kz != null ? Number(s.preco_kz) : 0;
+    return {
+      id: s.id,
+      nome: s.nome || 'Serviço',
+      preco: preco,
+      duracaoMin: s.duracao_min || s.duracaoMin || 30
+    };
+  }
+
+  function mapSalao(s, profs, servs) {
+    profs = profs || [];
+    servs = servs || [];
+    var precoDesde = 0;
+    servs.forEach(function (sv) {
+      var pr = Number(sv.preco);
+      if (isFinite(pr) && pr > 0 && (precoDesde === 0 || pr < precoDesde)) precoDesde = pr;
+    });
+    var foto =
+      fotoDe(s) ||
+      (profs[0] && profs[0].fotoUrl) ||
+      '';
+    return {
+      id: s.id,
+      nome: s.nome || 'Salão',
+      zona: s.zona || '',
+      cidade: s.cidade || '',
+      morada: s.morada || '',
+      telefone: s.telefone || '',
+      whatsapp: String(s.whatsapp || s.telefone || '').replace(/\D/g, ''),
+      precoDesde: precoDesde,
+      alcance: s.alcance != null ? Number(s.alcance) : 0,
+      fotoUrl: foto,
+      tags: [],
+      resumo: s.resumo || '',
+      horario: s.horario || '',
+      publicado: s.publicado_publico !== false,
+      updatedAt: s.criado_em || s.updated_at || '',
+      servicos: servs.map(mapServico),
+      profissionais: profs.map(mapProfissional)
+    };
+  }
+
+  var _cacheSaloes = null;
+  var _cacheAt = 0;
+  var CACHE_MS = 60 * 1000;
+
+  function loadCatalogo(force) {
+    var now = Date.now();
+    if (!force && _cacheSaloes && now - _cacheAt < CACHE_MS) {
+      return Promise.resolve(_cacheSaloes);
+    }
+
+    function fetchSaloes() {
+      /* 1) com flag de publicação 2) sem filtro 3) colunas mínimas */
+      return restGet(
+        (function(){ var c = (global.BPPublicoContract && global.BPPublicoContract.selectSalaoPublic) ? global.BPPublicoContract.selectSalaoPublic() : 'id,nome,zona,cidade,morada,telefone,whatsapp,resumo,horario,foto_url,publicado_publico,criado_em'; return '/saloes?select=' + c + '&order=nome.asc'; })()
+      )
+        .catch(function () {
+          return restGet(
+            (function(){ var c = (global.BPPublicoContract && global.BPPublicoContract.selectSalaoPublic) ? global.BPPublicoContract.selectSalaoPublic() : 'id,nome,zona,cidade,morada,telefone,whatsapp,resumo,horario,foto_url,publicado_publico'; return '/saloes?publicado_publico=eq.true&select=' + c + '&order=nome.asc'; })()
+          );
+        })
+        .catch(function () {
+          return restGet('/saloes?select=id,nome,foto_url&order=nome.asc');
+        })
+        .catch(function () {
+          return restGet('/saloes?select=id,nome&order=nome.asc');
+        });
+    }
+
+    function fetchProfs(ids) {
+      if (!ids.length) return Promise.resolve([]);
+      var inList =
+        '(' +
+        ids
+          .map(function (id) {
+            return '"' + String(id).replace(/"/g, '') + '"';
+          })
+          .join(',') +
+        ')';
+      return restGet(
+        '/profissionais?salao_id=in.' + inList + '&select=id,salao_id,nome,foto_url,foto,ativo,deleted_at'
+      ).catch(function () {
+        return restGet(
+          '/profissionais?salao_id=in.' + inList + '&select=id,salao_id,nome,foto_url,ativo'
+        ).catch(function () {
+          return [];
+        });
+      });
+    }
+
+    function fetchServs(ids) {
+      if (!ids.length) return Promise.resolve([]);
+      var inList =
+        '(' +
+        ids
+          .map(function (id) {
+            return '"' + String(id).replace(/"/g, '') + '"';
+          })
+          .join(',') +
+        ')';
+      return restGet(
+        '/servicos?salao_id=in.' + inList + '&select=id,salao_id,nome,preco,duracao_min,ativo,deleted_at'
+      ).catch(function () {
+        return restGet(
+          '/servicos?salao_id=in.' + inList + '&select=id,salao_id,nome,preco,ativo'
+        ).catch(function () {
+          return [];
+        });
+      });
+    }
+
+    return fetchSaloes()
+      .then(function (saloes) {
+        saloes = Array.isArray(saloes) ? saloes : [];
+        saloes = saloes.filter(function (s) {
+          if (!s || !s.id) return false;
+          if (s.publicado_publico === false) return false;
+          return true;
+        });
+        if (!saloes.length) {
+          _cacheSaloes = [];
+          _cacheAt = Date.now();
+          try {
+            console.warn('[BPPublicoData] Catálogo vazio. Confirme RLS anon em saloes e publicado_publico.');
+          } catch (e) {}
+          return [];
+        }
+        var ids = saloes.map(function (s) {
+          return s.id;
+        });
+        return Promise.all([fetchProfs(ids), fetchServs(ids)]).then(function (pair) {
+          var profs = Array.isArray(pair[0]) ? pair[0] : [];
+          var servs = Array.isArray(pair[1]) ? pair[1] : [];
+          profs = profs.filter(function (p) {
+            return p && p.ativo !== false && !p.deleted_at;
+          });
+          servs = servs.filter(function (s) {
+            return s && s.ativo !== false && !s.deleted_at;
+          });
+          var bySalaoP = {};
+          var bySalaoS = {};
+          profs.forEach(function (p) {
+            var k = String(p.salao_id);
+            if (!bySalaoP[k]) bySalaoP[k] = [];
+            bySalaoP[k].push(p);
+          });
+          servs.forEach(function (s) {
+            var k = String(s.salao_id);
+            if (!bySalaoS[k]) bySalaoS[k] = [];
+            bySalaoS[k].push(s);
+          });
+          var mapped = saloes.map(function (s) {
+            var id = String(s.id);
+            return mapSalao(s, bySalaoP[id] || [], bySalaoS[id] || []);
+          });
+          _cacheSaloes = mapped;
+          _cacheAt = Date.now();
+          return mapped;
+        });
+      })
+      .catch(function (err) {
+        try {
+          console.warn('[BPPublicoData] loadCatalogo falhou', err && err.message, err && err.status);
+        } catch (e) {}
+        _cacheSaloes = [];
+        _cacheAt = Date.now();
+        return [];
+      });
   }
 
   function filterList(list, opts) {
     opts = opts || {};
-    var q = normalizeQ(opts.q);
-    var zona = normalizeQ(opts.zona);
+    var q = String(opts.q || '')
+      .trim()
+      .toLowerCase();
+    var zona = String(opts.zona || '').trim();
     return list.filter(function (s) {
       if (!s || s.publicado === false) return false;
-      if (zona && normalizeQ(s.zona) !== zona && normalizeQ(s.cidade) !== zona) {
-        return false;
-      }
+      if (zona && String(s.zona || '') !== zona) return false;
       if (!q) return true;
-      var blob = normalizeQ(
-        [s.nome, s.zona, s.cidade, s.resumo, (s.tags || []).join(' ')].join(' ')
-      );
+      var blob = (
+        (s.nome || '') +
+        ' ' +
+        (s.zona || '') +
+        ' ' +
+        (s.cidade || '') +
+        ' ' +
+        (s.resumo || '') +
+        ' ' +
+        (s.tags || []).join(' ')
+      ).toLowerCase();
       return blob.indexOf(q) !== -1;
     });
   }
 
+
+  function invalidateCatalogCache() {
+    _cacheSaloes = null;
+    _cacheAt = 0;
+  }
+
+  function resolveSalaoIdGestao() {
+    try {
+      if (global.state && global.state.config && global.state.config.salaoId) {
+        return String(global.state.config.salaoId);
+      }
+    } catch (e) {}
+    try {
+      var c = localStorage.getItem('bp_salao_id_cache');
+      if (c) return String(c).trim();
+    } catch (e2) {}
+    return '';
+  }
+
+  function authHeaders() {
+    var h = headers();
+    try {
+      var client = global.supabaseClient || global.supabase;
+      if (client && client.auth && typeof client.auth.getSession === 'function') {
+        /* sync path: session may be in localStorage */
+      }
+      var raw = localStorage.getItem('sb-' + (String((typeof SUPABASE_URL !== 'undefined' && SUPABASE_URL) || '').split('//')[1] || '').split('.')[0] + '-auth-token');
+      /* Prefer bearer from supabaseClient if available via global helper */
+      if (global.__bp_access_token) {
+        h.Authorization = 'Bearer ' + global.__bp_access_token;
+      }
+    } catch (e) {}
+    return h;
+  }
+
+  /**
+   * Lê a vitrine do salão autenticado (gestão) — mesma tabela public.saloes.
+   * Usa sessão se existir; senão REST anon por id (só se já publicado).
+   */
+  function loadVitrineGestao() {
+    var sid = resolveSalaoIdGestao();
+    if (!sid) {
+      return Promise.reject(new Error('Salão da sessão não identificado.'));
+    }
+    var cols =
+      (global.BPPublicoContract && global.BPPublicoContract.selectSalaoPublic && global.BPPublicoContract.selectSalaoPublic()) ||
+      'id,nome,zona,cidade,morada,telefone,whatsapp,resumo,horario,foto_url,publicado_publico,criado_em';
+
+    function withClient() {
+      var client = global.supabaseClient;
+      if (!client || !client.from) return Promise.reject(new Error('no-client'));
+      return client
+        .from('saloes')
+        .select(cols)
+        .eq('id', sid)
+        .maybeSingle()
+        .then(function (res) {
+          if (res.error) throw res.error;
+          var row = res.data;
+          if (!row) throw new Error('Salão não encontrado.');
+          var view =
+            global.BPPublicoContract && global.BPPublicoContract.rowToPublicView
+              ? global.BPPublicoContract.rowToPublicView(row)
+              : row;
+          return view;
+        });
+    }
+
+    return withClient().catch(function () {
+      return restGet('/saloes?id=eq.' + encodeURIComponent(sid) + '&select=' + cols).then(function (rows) {
+        var row = Array.isArray(rows) && rows[0] ? rows[0] : null;
+        if (!row) throw new Error('Não foi possível carregar a vitrine.');
+        return global.BPPublicoContract && global.BPPublicoContract.rowToPublicView
+          ? global.BPPublicoContract.rowToPublicView(row)
+          : row;
+      });
+    });
+  }
+
+  /**
+   * Grava campos de vitrine na mesma linha public.saloes.
+   * Invalida cache do catálogo público para o Explorar ver a versão nova.
+   */
+  function saveVitrineGestao(form) {
+    var sid = resolveSalaoIdGestao();
+    if (!sid) {
+      return Promise.reject(new Error('Salão da sessão não identificado.'));
+    }
+    var contract = global.BPPublicoContract;
+    if (contract && contract.validateVitrine) {
+      var v = contract.validateVitrine(form);
+      if (!v.ok) {
+        var first = v.errors.nome || Object.keys(v.errors).map(function (k) { return v.errors[k]; })[0];
+        return Promise.reject(new Error(first || 'Dados inválidos.'));
+      }
+    }
+    var patch = contract && contract.formToPatch ? contract.formToPatch(form) : form;
+    if (contract && contract.assertNoForbidden) {
+      var bad = contract.assertNoForbidden(patch);
+      if (bad !== true) {
+        return Promise.reject(new Error('Campos não permitidos no contrato público.'));
+      }
+    }
+    if (!patch || !Object.keys(patch).length) {
+      return Promise.reject(new Error('Nada para guardar.'));
+    }
+
+    var client = global.supabaseClient;
+    if (!client || !client.from) {
+      return Promise.reject(new Error('Sessão indisponível para gravar. Inicie sessão de novo.'));
+    }
+
+    return client
+      .from('saloes')
+      .update(patch)
+      .eq('id', sid)
+      .select(
+        (contract && contract.selectSalaoPublic && contract.selectSalaoPublic()) ||
+          'id,nome,zona,cidade,morada,telefone,whatsapp,resumo,horario,foto_url,publicado_publico'
+      )
+      .maybeSingle()
+      .then(function (res) {
+        if (res.error) throw res.error;
+        invalidateCatalogCache();
+        var row = res.data;
+        var view =
+          contract && contract.rowToPublicView && row
+            ? contract.rowToPublicView(row)
+            : row;
+        try {
+          global.dispatchEvent(
+            new CustomEvent('bp-vitrine-saved', { detail: { salaoId: sid, view: view } })
+          );
+        } catch (e) {}
+        return { ok: true, view: view };
+      });
+  }
+
   function listSaloesPublicos(opts) {
-    return Promise.resolve(filterList(FIXTURES.slice(), opts));
+    return loadCatalogo(false)
+      .then(function (rows) {
+        return filterList(rows, opts);
+      })
+      .catch(function (err) {
+        console.warn('[BPPublicoData] listSaloesPublicos', err && err.message);
+        return [];
+      });
   }
 
   function getSalaoPublico(id) {
-    var found = null;
-    for (var i = 0; i < FIXTURES.length; i++) {
-      if (String(FIXTURES[i].id) === String(id)) {
-        found = FIXTURES[i];
-        break;
+    return loadCatalogo(false).then(function (rows) {
+      for (var i = 0; i < rows.length; i++) {
+        if (String(rows[i].id) === String(id)) return rows[i];
       }
-    }
-    return Promise.resolve(found);
+      return null;
+    });
   }
 
   function listZonas() {
-    var map = {};
-    FIXTURES.forEach(function (s) {
-      if (s.zona) map[s.zona] = true;
+    return loadCatalogo(false).then(function (rows) {
+      var map = {};
+      rows.forEach(function (s) {
+        if (s.zona) map[s.zona] = true;
+      });
+      return Object.keys(map).sort();
     });
-    return Promise.resolve(Object.keys(map).sort());
   }
 
   function formatPrecoDesde(n) {
     var v = Number(n);
     if (!isFinite(v) || v <= 0) return 'Sob consulta';
     try {
-      return (
-        'A partir de ' +
-        v.toLocaleString('pt-AO', { maximumFractionDigits: 0 }) +
-        ' Kz'
-      );
+      return 'A partir de ' + v.toLocaleString('pt-AO', { maximumFractionDigits: 0 }) + ' Kz';
     } catch (e) {
       return 'A partir de ' + v + ' Kz';
     }
@@ -209,20 +532,125 @@
     }
   }
 
-  function listPedidos() {
-    var list = readJson(STORAGE_PEDIDOS, []);
-    if (!Array.isArray(list)) list = [];
-    return Promise.resolve(list.slice().sort(function (a, b) {
-      return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
-    }));
+  function normalizePedido(row) {
+    if (!row) return null;
+    var st = row.status === 'pedido' ? 'pendente' : row.status || 'pendente';
+    return {
+      id: row.id,
+      salaoId: row.salao_id || row.salaoId,
+      salaoNome: row.salao_nome || row.salaoNome || '',
+      clienteNome: row.cliente_nome || row.clienteNome || '',
+      clienteTelefone: row.cliente_telefone || row.clienteTelefone || '',
+      servicoId: row.servico_id || row.servicoId || '',
+      servicoNome: row.servico_nome || row.servicoNome || '',
+      servicoPreco: row.servico_preco != null ? row.servico_preco : row.servicoPreco,
+      profissionalId: row.profissional_id || row.profissionalId || '',
+      profissionalNome: row.profissional_nome || row.profissionalNome || '',
+      data: row.data || '',
+      hora: row.hora || '',
+      status: st,
+      createdAt: row.created_at || row.createdAt || '',
+      updatedAt: row.updated_at || row.updatedAt || ''
+    };
   }
 
-  /**
-   * Cria pedido local. Futuro: POST edge/table agendamentos estado=pedido.
-   * Validação: campos obrigatórios; salão e serviço existem.
-   */
-  
-  var STORAGE_NOTIFS = 'bp_publico_notifs_v1';
+  function listPedidos() {
+    return restGet('/pedidos_publicos?select=*&order=created_at.desc')
+      .then(function (rows) {
+        rows = Array.isArray(rows) ? rows : [];
+        var mapped = rows.map(normalizePedido).filter(Boolean);
+        writeJson(STORAGE_PEDIDOS_CACHE, mapped);
+        return mapped;
+      })
+      .catch(function (err) {
+        console.warn('[BPPublicoData] listPedidos servidor', err && err.message);
+        /* sem fallback de fixtures — cache só se já houve resposta válida */
+        var cached = readJson(STORAGE_PEDIDOS_CACHE, []);
+        return Array.isArray(cached) ? cached : [];
+      });
+  }
+
+  function createPedido(payload) {
+    payload = payload || {};
+    return getSalaoPublico(payload.salaoId).then(function (salao) {
+      if (!salao) {
+        return { ok: false, message: 'Salão não encontrado no catálogo.' };
+      }
+      var body = {
+        salao_id: salao.id,
+        cliente_nome: String(payload.clienteNome || payload.nome || '').trim(),
+        cliente_telefone: String(payload.clienteTelefone || payload.telefone || '').trim(),
+        servico_id: payload.servicoId || null,
+        servico_nome: payload.servicoNome || '',
+        servico_preco: payload.servicoPreco != null ? Number(payload.servicoPreco) : null,
+        profissional_id: payload.profissionalId || null,
+        profissional_nome: payload.profissionalNome || '',
+        data: payload.data || null,
+        hora: payload.hora || null,
+        status: 'pendente',
+        notas: payload.notas || null
+      };
+      if (!body.cliente_nome) {
+        return { ok: false, message: 'Indique o seu nome.' };
+      }
+      return restPost('/pedidos_publicos', body)
+        .then(function (rows) {
+          var row = Array.isArray(rows) ? rows[0] : rows;
+          var ped = normalizePedido(row);
+          return { ok: true, pedido: ped };
+        })
+        .catch(function (err) {
+          return {
+            ok: false,
+            message:
+              (err && err.message) ||
+              'Não foi possível registar o pedido no servidor. Confirme as políticas PUBLIC_CATALOG_RLS.'
+          };
+        });
+    });
+  }
+
+  function cancelPedido(id) {
+    if (!id) return Promise.resolve({ ok: false, message: 'Pedido inválido.' });
+    return restPatch('/pedidos_publicos?id=eq.' + encodeURIComponent(id), {
+      status: 'cancelado',
+      updated_at: new Date().toISOString()
+    })
+      .then(function () {
+        return { ok: true };
+      })
+      .catch(function (err) {
+        return { ok: false, message: (err && err.message) || 'Não foi possível cancelar.' };
+      });
+  }
+
+  function updatePedido(id, patch) {
+    return cancelPedido(id).then(function () {
+      return { ok: false, message: 'Use cancelar ou criar novo pedido.' };
+    });
+  }
+
+  function getPerfilCliente() {
+    return Promise.resolve(readJson(STORAGE_PERFIL, { nome: '', telefone: '', fotoUrl: '' }));
+  }
+
+  function savePerfilCliente(p) {
+    var prev = readJson(STORAGE_PERFIL, { nome: '', telefone: '', fotoUrl: '' });
+    var next = {
+      nome: String((p && p.nome) != null ? p.nome : prev.nome || '').trim(),
+      telefone: String((p && p.telefone) != null ? p.telefone : prev.telefone || '').trim(),
+      fotoUrl: String((p && p.fotoUrl) != null ? p.fotoUrl : prev.fotoUrl || '')
+    };
+    writeJson(STORAGE_PERFIL, next);
+    return Promise.resolve(next);
+  }
+
+  function clearPerfilCliente() {
+    try {
+      localStorage.removeItem(STORAGE_PERFIL);
+    } catch (e) {}
+    return Promise.resolve(true);
+  }
 
   function getNotifs() {
     return Promise.resolve(readJson(STORAGE_NOTIFS, []));
@@ -231,197 +659,43 @@
   function addNotif(notif) {
     var list = readJson(STORAGE_NOTIFS, []);
     if (!Array.isArray(list)) list = [];
-    list.unshift({
-      id: 'notif-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
-      createdAt: new Date().toISOString(),
-      read: false,
-      tipo: notif.tipo || 'info',
-      titulo: notif.titulo || '',
-      corpo: notif.corpo || '',
-      salaoId: notif.salaoId || '',
-      pedidoId: notif.pedidoId || ''
-    });
-    if (list.length > 50) list = list.slice(0, 50);
-    writeJson(STORAGE_NOTIFS, list);
-    return Promise.resolve({ ok: true });
+    list.unshift(notif);
+    writeJson(STORAGE_NOTIFS, list.slice(0, 50));
+    return Promise.resolve(true);
   }
 
-  function markNotifRead(notifId) {
+  function markNotifRead(id) {
     var list = readJson(STORAGE_NOTIFS, []);
-    for (var i = 0; i < list.length; i++) {
-      if (list[i].id === notifId) { list[i].read = true; break; }
-    }
+    list.forEach(function (n) {
+      if (n && String(n.id) === String(id)) n.read = true;
+    });
     writeJson(STORAGE_NOTIFS, list);
-    return Promise.resolve({ ok: true });
+    return Promise.resolve(true);
   }
 
   function markAllNotifsRead() {
     var list = readJson(STORAGE_NOTIFS, []);
-    list.forEach(function (n) { n.read = true; });
+    list.forEach(function (n) {
+      if (n) n.read = true;
+    });
     writeJson(STORAGE_NOTIFS, list);
-    return Promise.resolve({ ok: true });
+    return Promise.resolve(true);
   }
 
   function clearNotifs() {
-    try { localStorage.removeItem(STORAGE_NOTIFS); } catch (e) {}
-    return Promise.resolve({ ok: true });
-  }
-
-  function createPedido(payload) {
-    return getSalaoPublico(payload && payload.salaoId).then(function (salao) {
-      if (!salao) {
-        return { ok: false, code: 'salao', message: 'Salão não encontrado.' };
-      }
-      var nome = String((payload && payload.clienteNome) || '').trim();
-      var tel = String((payload && payload.clienteTelefone) || '').trim();
-      var data = String((payload && payload.data) || '').trim();
-      var hora = String((payload && payload.hora) || '').trim();
-      var servicoId = String((payload && payload.servicoId) || '').trim();
-      var erros = {};
-      if (nome.length < 2) erros.clienteNome = 'Indique o seu nome.';
-      if (tel.replace(/\s/g, '').length < 8) erros.clienteTelefone = 'Indique um telefone válido.';
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) erros.data = 'Escolha a data.';
-      if (!hora) erros.hora = 'Escolha a hora.';
-      var serv = null;
-      (salao.servicos || []).forEach(function (s) {
-        if (String(s.id) === servicoId) serv = s;
-      });
-      if (!serv) erros.servicoId = 'Seleccione o serviço.';
-      if (Object.keys(erros).length) {
-        return { ok: false, code: 'validation', erros: erros };
-      }
-      var prof = null;
-      var profId = String((payload && payload.profissionalId) || '').trim();
-      if (profId) {
-        (salao.profissionais || []).forEach(function (p) {
-          if (String(p.id) === profId) prof = p;
-        });
-      }
-      var pedido = {
-        id: 'ped-' + Date.now() + '-' + Math.floor(Math.random() * 1e4),
-        salaoId: salao.id,
-        salaoNome: salao.nome,
-        servicoId: serv.id,
-        servicoNome: serv.nome,
-        servicoPreco: serv.preco,
-        profissionalId: prof ? prof.id : '',
-        profissionalNome: prof ? prof.nome : '',
-        clienteNome: nome,
-        clienteTelefone: tel,
-        data: data,
-        hora: hora,
-        notas: String((payload && payload.notas) || '').trim().slice(0, 300),
-        status: 'pedido',
-        createdAt: new Date().toISOString()
-      };
-      var list = readJson(STORAGE_PEDIDOS, []);
-      if (!Array.isArray(list)) list = [];
-      list.push(pedido);
-      if (!writeJson(STORAGE_PEDIDOS, list)) {
-        return {
-          ok: false,
-          code: 'storage',
-          message: 'Não foi possível guardar neste dispositivo.'
-        };
-      }
-      var perfil = readJson(STORAGE_PERFIL, {});
-      perfil.nome = nome;
-      perfil.telefone = tel;
-      writeJson(STORAGE_PERFIL, perfil);
-      
-      addNotif({
-        tipo: 'pedido',
-        titulo: 'Pedido Enviado · ' + salao.nome,
-        corpo: serv.nome + ' · ' + dataStr + ' ' + hora,
-        salaoId: salao.id,
-        pedidoId: pedido.id
-      });
-      
-      return { ok: true, pedido: pedido };
-    });
-  }
-
-  function getPerfilCliente() {
-    return Promise.resolve(
-      readJson(STORAGE_PERFIL, { nome: '', telefone: '', fotoUrl: '' })
-    );
-  }
-
-  function savePerfilCliente(p) {
-    var prev = readJson(STORAGE_PERFIL, {});
-    var nome = String((p && p.nome) != null ? p.nome : prev.nome || '').trim();
-    var telefone = String(
-      (p && p.telefone) != null ? p.telefone : prev.telefone || ''
-    ).trim();
-    var fotoUrl = String(
-      (p && p.fotoUrl) != null ? p.fotoUrl : prev.fotoUrl || ''
-    ).trim();
-    var erros = {};
-    if (nome && nome.length < 2) erros.nome = 'Nome demasiado curto.';
-    if (telefone && telefone.replace(/\s/g, '').length < 8) {
-      erros.telefone = 'Telefone inválido.';
-    }
-    if (Object.keys(erros).length) {
-      return Promise.resolve({ ok: false, erros: erros });
-    }
-    writeJson(STORAGE_PERFIL, {
-      nome: nome,
-      telefone: telefone,
-      fotoUrl: fotoUrl
-    });
-    return Promise.resolve({ ok: true });
-  }
-
-  /** Remove perfil e pedidos deste dispositivo (conta pública local). */
-  function clearPerfilCliente() {
     try {
-      localStorage.removeItem(STORAGE_PERFIL);
-      localStorage.removeItem(STORAGE_PEDIDOS);
-    } catch (e) {
-      return Promise.resolve({ ok: false });
-    }
-    return Promise.resolve({ ok: true });
-  }
-
-  
-  function cancelPedido(pedidoId) {
-    var list = readJson(STORAGE_PEDIDOS, []);
-    for (var i = 0; i < list.length; i++) {
-      if (list[i].id === pedidoId) {
-        list[i].status = 'cancelado';
-        writeJson(STORAGE_PEDIDOS, list);
-        if (typeof addNotif === 'function') {
-          addNotif({
-            tipo: 'cancelado',
-            titulo: 'Pedido Cancelado · ' + (list[i].salaoNome || 'Salão'),
-            corpo: (list[i].servicoNome || '') + ' · ' + (list[i].data || ''),
-            salaoId: list[i].salaoId,
-            pedidoId: pedidoId
-          });
-        }
-        return Promise.resolve({ ok: true });
-      }
-    }
-    return Promise.resolve({ ok: false, message: 'Pedido não encontrado.' });
-  }
-
-  function updatePedido(pedidoId, newData) {
-    var list = readJson(STORAGE_PEDIDOS, []);
-    for (var i = 0; i < list.length; i++) {
-      if (list[i].id === pedidoId) {
-        Object.assign(list[i], newData);
-        list[i].status = 'pendente';
-        list[i].updatedAt = new Date().toISOString();
-        writeJson(STORAGE_PEDIDOS, list);
-        return Promise.resolve({ ok: true });
-      }
-    }
-    return Promise.resolve({ ok: false, message: 'Pedido não encontrado.' });
+      localStorage.removeItem(STORAGE_NOTIFS);
+    } catch (e) {}
+    return Promise.resolve(true);
   }
 
   global.BPPublicoData = {
     listSaloesPublicos: listSaloesPublicos,
     getSalaoPublico: getSalaoPublico,
+    invalidateCatalogCache: invalidateCatalogCache,
+    loadVitrineGestao: loadVitrineGestao,
+    saveVitrineGestao: saveVitrineGestao,
+    resolveSalaoIdGestao: resolveSalaoIdGestao,
     listZonas: listZonas,
     formatPrecoDesde: formatPrecoDesde,
     formatPreco: formatPreco,
@@ -437,6 +711,9 @@
     markNotifRead: markNotifRead,
     markAllNotifsRead: markAllNotifsRead,
     clearNotifs: clearNotifs,
-    _fixtures: FIXTURES
+    refreshCatalogo: function () {
+      return loadCatalogo(true);
+    },
+    _fixtures: null
   };
-})(typeof window !== 'undefined' ? window : globalThis);
+})(typeof window !== 'undefined' ? window : this);
